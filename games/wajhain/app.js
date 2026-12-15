@@ -259,7 +259,23 @@
   }
 
   /* ---------- صاحب الغرفة ---------- */
+  // إذا مكتبة الاتصال ما تحمّلت، نقول وش السالفة بدل ما نعلق
+  function netReady() {
+    if (typeof window.Peer === 'function') return true;
+    goHome('ما قدرنا نشغّل الاتصال بين الأجهزة. حدّث الصفحة، وإذا تكرر جرّب شبكة ثانية أو متصفح ثاني.');
+    return false;
+  }
+
+  // إذا طوّل الاتصال، نوضّح للاعب وش يسوي
+  function slowHint(msg) {
+    clearTimeout(S.slowTimer);
+    S.slowTimer = setTimeout(() => {
+      if (document.body.dataset.screen === 'connecting') $('#connecting-text').textContent = msg;
+    }, 15000);
+  }
+
   function startHost(sess, resume) {
+    if (!netReady()) return;
     S.mode = 'host';
     S.sess = sess;
     S.me = sess.pid;
@@ -299,6 +315,7 @@
       },
     });
     S.net.start();
+    slowHint('الاتصال طوّل شوي… تأكد من الإنترنت. إذا ما زبط، جرّب الواي فاي أو بيانات الجوال بدلها، أو حدّث الصفحة.');
   }
 
   function hostMessage(conn, d) {
@@ -448,6 +465,7 @@
 
   /* ---------- اللاعب الضيف ---------- */
   function startClient(sess) {
+    if (!netReady()) return;
     S.mode = 'client';
     S.sess = sess;
     S.code = sess.code;
@@ -467,6 +485,7 @@
       },
     });
     S.net.start();
+    slowHint('ندوّر على الغرفة… إذا طوّل: تأكد إن صاحب الغرفة فاتح الصفحة، وجرّب الواي فاي أو بيانات الجوال بدلها.');
   }
 
   function clientMessage(d) {
