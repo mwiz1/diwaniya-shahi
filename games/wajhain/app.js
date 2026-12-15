@@ -260,9 +260,19 @@
 
   /* ---------- صاحب الغرفة ---------- */
   // إذا مكتبة الاتصال ما تحمّلت، نقول وش السالفة بدل ما نعلق
-  function netReady() {
+  // ننتظر مكتبة الاتصال لين تتحمّل (لين ١٥ ثانية)، وبعدها نقول وش السالفة بدل التعليق
+  function netReady(then) {
     if (typeof window.Peer === 'function') return true;
-    goHome('ما قدرنا نشغّل الاتصال بين الأجهزة. حدّث الصفحة، وإذا تكرر جرّب شبكة ثانية أو متصفح ثاني.');
+    show('connecting');
+    $('#connecting-text').textContent = 'نجهّز الاتصال…';
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      if (typeof window.Peer === 'function') { clearInterval(iv); then(); }
+      else if (Date.now() - t0 > 15000) {
+        clearInterval(iv);
+        goHome('ما قدرنا نشغّل الاتصال، لأن الإنترنت قطع أثناء التحميل. حدّث الصفحة، وإذا تكرر جرّب شبكة ثانية.');
+      }
+    }, 300);
     return false;
   }
 
@@ -275,7 +285,7 @@
   }
 
   function startHost(sess, resume) {
-    if (!netReady()) return;
+    if (!netReady(() => startHost(sess, resume))) return;
     S.mode = 'host';
     S.sess = sess;
     S.me = sess.pid;
@@ -465,7 +475,7 @@
 
   /* ---------- اللاعب الضيف ---------- */
   function startClient(sess) {
-    if (!netReady()) return;
+    if (!netReady(() => startClient(sess))) return;
     S.mode = 'client';
     S.sess = sess;
     S.code = sess.code;
