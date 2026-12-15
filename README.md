@@ -37,6 +37,7 @@ python -m http.server 8765
 ```
 node tests/rules-test.js
 node tests/engine-test.js
+node tests/baloot-test.js
 ```
 
 ## الملفات

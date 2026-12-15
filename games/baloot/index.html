@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>البلوت · ديوانية شاهي</title>
+  <meta name="description" content="حاسبة بلوت للشلة: لنا ولهم، والصكّة ١٥٢، والدكّة تتبدّل لحالها.">
+  <meta name="theme-color" content="#2B0E10">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🂡</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/base.css">
+  <link rel="stylesheet" href="../wajhain/wajhain.css">
+  <link rel="stylesheet" href="baloot.css">
+</head>
+<body>
+  <div id="net-banner" class="net-banner" role="status" hidden></div>
+
+  <!-- البداية -->
+  <section id="screen-home" class="screen" hidden>
+    <div class="sadu-band" aria-hidden="true"></div>
+    <div class="home-wrap">
+      <a class="back-link" href="../../">‹ الديوانية</a>
+      <div class="home-hero b-hero">
+        <div class="b-ledger-mini" aria-hidden="true">
+          <span>لنا</span><span>لهم</span>
+          <i>٢٦</i><i>٠</i>
+          <i>٨</i><i>٨</i>
+          <i>٤٤</i><i>٠</i>
+        </div>
+        <h1>البلوت</h1>
+        <p>ورقة الحساب على جوالك: لنا ولهم، والصكّة ١٥٢، واللي يخسر يقوم للدكّة.</p>
+      </div>
+
+      <form id="home-form" class="panel" autocomplete="off">
+        <label for="in-name">اسمك</label>
+        <input id="in-name" maxlength="16" placeholder="مثلًا: أبو فهد" required>
+        <button id="btn-create" class="btn btn-tea" type="button">سوّ غرفة جديدة</button>
+        <div class="or"><span>أو ادخل غرفة ربعك</span></div>
+        <div class="join-row">
+          <input id="in-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="رقم الغرفة" aria-label="رقم الغرفة" dir="ltr">
+          <button id="btn-join" class="btn btn-ghost" type="submit">ادخل</button>
+        </div>
+        <p id="home-msg" class="form-msg" role="alert"></p>
+      </form>
+
+      <button id="btn-resume" class="btn btn-ghost btn-wide b-resume" type="button" hidden></button>
+    </div>
+  </section>
+
+  <!-- جاري الاتصال -->
+  <section id="screen-connecting" class="screen" hidden>
+    <div class="connecting">
+      <div class="pour" aria-hidden="true">🫖</div>
+      <p id="connecting-text">نجهّز الغرفة…</p>
+      <button id="btn-cancel" class="btn btn-ghost" type="button">رجوع</button>
+    </div>
+  </section>
+
+  <!-- الغرفة -->
+  <section id="screen-room" class="screen" hidden>
+    <header class="table-head">
+      <button class="icon-btn" type="button" data-leave aria-label="اطلع من الغرفة">‹</button>
+      <span class="room-chip">غرفة <b id="room-code" dir="ltr"></b></span>
+      <div class="head-tools">
+        <button id="btn-invite" class="icon-btn" type="button" aria-label="رابط الدعوة" title="رابط الدعوة">🔗</button>
+        <button id="btn-board" class="icon-btn" type="button" aria-label="ترتيب الجلسة" title="ترتيب الجلسة">🏆</button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="الصوت">🔊</button>
+      </div>
+    </header>
+    <main id="room" class="b-room"></main>
+  </section>
+
+  <!-- نافذة عامة -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <div class="b-sheet-head">
+        <h2 id="sheet-title"></h2>
+        <button class="icon-btn" type="button" data-close aria-label="سكّر">✕</button>
+      </div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- مكتبة الاتصال (PeerJS 1.5.4) محفوظة داخل الموقع -->
+  <script>
+    window.loadPeer = function (n) {
+      var s = document.createElement('script');
+      s.src = '../wajhain/vendor/peerjs.min.js' + (n ? '?retry=' + n : '');
+      s.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
+      s.onerror = function () { if (n < 3) setTimeout(function () { window.loadPeer(n + 1); }, 1200 * (n + 1)); };
+      document.head.appendChild(s);
+    };
+    window.loadPeer(0);
+  </script>
+  <script src="score.js"></script>
+  <script src="net.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
