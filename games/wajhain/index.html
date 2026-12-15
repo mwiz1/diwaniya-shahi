@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>وجهين · ديوانية شاهي</title>
+  <meta name="description" content="لعبة كذب وتحدّي للشلة: ادّعِ أي شخصية، واللي يبقى آخر واحد يكسب.">
+  <meta name="theme-color" content="#2B0E10">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎭</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/base.css">
+  <link rel="stylesheet" href="wajhain.css">
+</head>
+<body>
+  <div id="net-banner" class="net-banner" role="status" hidden></div>
+
+  <!-- البداية -->
+  <section id="screen-home" class="screen">
+    <div class="sadu-band" aria-hidden="true"></div>
+    <div class="home-wrap">
+      <a class="back-link" href="../../">‹ الديوانية</a>
+      <div class="home-hero">
+        <div class="fan" aria-hidden="true">
+          <span class="fan-card" style="--c:#6B4BA1">🃏</span>
+          <span class="fan-card" style="--c:#C9962B">🧔🏻</span>
+          <span class="fan-card" style="--c:#B3322B">🎯</span>
+        </div>
+        <h1>وجهين</h1>
+        <p>كل واحد معه كرتين وريالين. ادّعِ أي شخصية تبيها، صادق أو كذّاب. اللي يبقى معه كرت آخر واحد يكسب.</p>
+      </div>
+
+      <form id="home-form" class="panel" autocomplete="off">
+        <label for="in-name">اسمك</label>
+        <input id="in-name" maxlength="16" placeholder="مثلًا: أبو فهد" required>
+        <button id="btn-create" class="btn btn-tea" type="button">سوّ غرفة جديدة</button>
+        <div class="or"><span>أو ادخل غرفة ربعك</span></div>
+        <div class="join-row">
+          <input id="in-code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="رقم الغرفة" aria-label="رقم الغرفة" dir="ltr">
+          <button id="btn-join" class="btn btn-ghost" type="submit">ادخل</button>
+        </div>
+        <p id="home-msg" class="form-msg" role="alert"></p>
+      </form>
+
+      <button class="text-btn" type="button" data-open="rules">وش قوانين اللعبة؟</button>
+    </div>
+  </section>
+
+  <!-- جاري الاتصال -->
+  <section id="screen-connecting" class="screen" hidden>
+    <div class="connecting">
+      <div class="pour" aria-hidden="true">🫖</div>
+      <p id="connecting-text">نجهّز الغرفة…</p>
+      <button id="btn-cancel" class="btn btn-ghost" type="button">رجوع</button>
+    </div>
+  </section>
+
+  <!-- غرفة الانتظار -->
+  <section id="screen-wait" class="screen" hidden>
+    <div class="sadu-band" aria-hidden="true"></div>
+    <div class="wait-wrap">
+      <button class="back-link" type="button" data-leave>‹ اطلع من الغرفة</button>
+      <div class="ticket">
+        <span>رقم الغرفة</span>
+        <strong id="wait-code" class="ticket-code" dir="ltr"></strong>
+      </div>
+      <div class="share-row">
+        <button id="btn-copy" class="btn btn-ghost" type="button">انسخ رابط الدعوة</button>
+        <a id="btn-wa" class="btn btn-mint" target="_blank" rel="noopener">أرسله واتساب</a>
+      </div>
+      <h2 class="wait-title">الشلة <span id="wait-count"></span></h2>
+      <ul id="wait-players" class="wait-list"></ul>
+      <fieldset id="wait-settings" class="settings">
+        <legend>الكروت اللي تطيح</legend>
+        <label class="mode">
+          <input type="radio" name="mode" value="recycle">
+          <span class="mode-name">ترجع للكومة ♻️</span>
+          <span class="mode-desc">الكرت يبان عند اللي خسره، بس نسخته ترجع للكومة وممكن أحد يسحبها من جديد.</span>
+        </label>
+        <label class="mode">
+          <input type="radio" name="mode" value="classic">
+          <span class="mode-name">تطلع من اللعب</span>
+          <span class="mode-desc">الكلاسيكي: الكرت اللي يطيح ما يرجع، فتقدرون تحسبون وش باقي بالضبط.</span>
+        </label>
+      </fieldset>
+      <button id="btn-bot" class="btn btn-ghost btn-wide" type="button" hidden>أضف لاعب تجريبي 🤖</button>
+      <button id="btn-start" class="btn btn-tea btn-big" type="button" hidden>ابدأ اللعب</button>
+      <p id="wait-note" class="wait-note"></p>
+      <button class="text-btn" type="button" data-open="rules">وش قوانين اللعبة؟</button>
+    </div>
+  </section>
+
+  <!-- الطاولة -->
+  <section id="screen-table" class="screen" hidden>
+    <header class="table-head">
+      <button class="icon-btn" type="button" data-leave aria-label="اطلع من الغرفة">‹</button>
+      <span class="room-chip">غرفة <b id="table-code" dir="ltr"></b></span>
+      <span class="deck-chip" id="deck-chip" title="الكروت في الكومة"></span>
+      <div class="head-tools">
+        <button id="btn-board" class="icon-btn" type="button" aria-label="ترتيب الجلسة" title="ترتيب الجلسة">🏆</button>
+        <button id="btn-sound" class="icon-btn" type="button" aria-label="الصوت">🔊</button>
+        <button class="icon-btn" type="button" data-open="rules" aria-label="القوانين">📜</button>
+        <button id="btn-log" class="icon-btn log-toggle" type="button" aria-label="السجل">🧾</button>
+      </div>
+    </header>
+
+    <div class="table-layout">
+      <main class="table-main">
+        <div id="seats" class="seats"></div>
+
+        <div id="status" class="status">
+          <div id="status-title" class="status-title"></div>
+          <div id="status-sub" class="status-sub"></div>
+          <div class="timer" aria-hidden="true"><div id="timer-fill" class="timer-fill"></div></div>
+          <ol id="ticker" class="ticker" aria-live="polite"></ol>
+        </div>
+
+        <div id="react" class="react"></div>
+
+        <section id="me" class="me" aria-label="كروتك">
+          <div class="me-top">
+            <span id="me-name" class="me-name"></span>
+            <span id="me-coins" class="coins coins-big"></span>
+          </div>
+          <div id="hand" class="hand"></div>
+          <div id="actions" class="actions"></div>
+          <div id="emotes" class="emotes"></div>
+        </section>
+      </main>
+
+      <aside id="log-panel" class="log-panel" aria-label="السجل">
+        <div class="log-head">
+          <h2>السجل</h2>
+          <button class="icon-btn log-close" type="button" aria-label="سكّر السجل">✕</button>
+        </div>
+        <ol id="log" class="log"></ol>
+      </aside>
+    </div>
+  </section>
+
+  <!-- نافذة عامة -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 id="sheet-title"></h2>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- القوانين -->
+  <div id="rules" class="sheet" hidden>
+    <div class="sheet-card rules-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="rules-head">
+        <h2 id="rules-title">قوانين وجهين</h2>
+        <button class="icon-btn" type="button" data-close aria-label="سكّر">✕</button>
+      </div>
+      <div id="rules-body"></div>
+    </div>
+  </div>
+
+  <div id="showdown" class="showdown" role="status" aria-live="assertive" hidden></div>
+  <div id="intro" class="intro" aria-hidden="true">
+    <div class="intro-bar"></div>
+    <div class="intro-text"><span class="intro-kicker"></span><strong class="intro-title"></strong></div>
+    <div class="intro-bar"></div>
+  </div>
+  <div id="pop" class="pop" aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+  <script src="engine.js"></script>
+  <script src="net.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
