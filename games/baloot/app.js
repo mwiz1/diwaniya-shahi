@@ -23,18 +23,123 @@
     Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
 
   /* ============ الغرفة (تشتغل عند صاحب الغرفة بس) ============ */
+  const P = window.BalootPlay;
+  // كم ينتظر البرنامج قبل ما يلعب عن اللاعب (بالملّي ثانية)
+  const LIMIT = { bid1: 30000, bid2: 30000, double: 15000, play: 45000 };
+  const AWAY_WAIT = 9000;
+  // للتجربة بس: ?fast=1 يسرّع البوتات والوقفات
+  const SPEED = /[?&]fast=1/.test(location.search) ? 0.12 : 1;
+  const SNAP_KEYS = ['players', 'hostId', 'phase', 'mode', 'teams', 'bench', 'streak', 'seatedAt', 'sakkaNo', 'scores', 'hands', 'sakkas', 'stats', 'pending', 'winner', 'seq', 'last', 'dealer', 'dealNo', 'deal'];
+
   class Room {
     constructor(s) {
+      const src = s ? JSON.parse(JSON.stringify(s)) : {};
+      delete src.g; delete src.seats; delete src.clock;
       Object.assign(this, {
-        players: [], hostId: null, phase: 'lobby', mode: 'calc',
+        players: [], hostId: null, phase: 'lobby', mode: 'play',
         teams: [[null, null], [null, null]], bench: [], streak: { team: null, n: 0 }, seatedAt: {}, sakkaNo: 0,
         scores: [0, 0], hands: [], sakkas: [], stats: {}, pending: null, winner: null, seq: 0, last: null,
-      }, s ? JSON.parse(JSON.stringify(s)) : {});
+        dealer: null, dealNo: 0, deal: null, clock: null,
+      }, src);
+      if (this.deal) this.deal = new P.Hand({ restore: this.deal });
+      // رجعنا من نسخة ما فيها الورق: نوزّع من جديد
+      if (!this.deal && this.mode === 'play' && this.phase === 'play') this.newDeal();
     }
     snapshot() {
       const o = {};
-      for (const k of ['players', 'hostId', 'phase', 'mode', 'teams', 'bench', 'streak', 'seatedAt', 'sakkaNo', 'scores', 'hands', 'sakkas', 'stats', 'pending', 'winner', 'seq', 'last']) o[k] = this[k];
+      for (const k of SNAP_KEYS) o[k] = this[k];
       return JSON.parse(JSON.stringify(o));
+    }
+
+    /* ---- اللعب الكامل ---- */
+    // المقاعد بترتيب اللعب: فريق، خصم، خوي، خصم (عكس عقارب الساعة)
+    seats() { return [this.teams[0][0], this.teams[1][0], this.teams[0][1], this.teams[1][1]]; }
+    seatOf(id) { return this.seats().indexOf(id); }
+    // مين يلعب المقعد: بوت (أو لاعب بالاسم بدون جوال)، لاعب حاضر، أو لاعب طاح نته
+    ctl(seat) {
+      const p = this.p(this.seats()[seat]);
+      if (!p || p.bot || p.local) return 'bot';
+      return p.connected ? 'human' : 'away';
+    }
+    playing() { return this.mode === 'play' && this.phase === 'play' && this.deal; }
+    newDeal() {
+      this.dealer = this.dealer == null ? Math.floor(Math.random() * 4) : (this.dealer + 1) % 4;
+      this.deal = new P.Hand({ dealer: this.dealer, scores: this.scores });
+      this.deal.no = ++this.dealNo;
+      this.clock = null;
+    }
+    // لما تخلص التوزيعة: تنكتب في الورقة مثل الحاسبة بالضبط
+    afterDeal() {
+      const d = this.deal;
+      if (!d || d.phase !== 'done' || d.recorded) return;
+      d.recorded = true;
+      this.doneAt = Date.now();
+      const r = d.result;
+      if (r.error) { this.mark('dealErr', { msg: r.error }); return; }
+      this.hands.push({ h: r.h, points: r.points, lines: r.lines, outcome: r.outcome, winner: r.winner, qahwa: r.qahwa, by: 'الطاولة', abnat: r.abnat });
+      this.scores = [this.scores[0] + r.points[0], this.scores[1] + r.points[1]];
+      const w = r.qahwa ? r.winner : C.sakkaWinner(this.scores);
+      if (w != null) this.finishSakka(w);
+      this.mark('hand', { outcome: r.outcome, double: r.h.double, baloot: r.h.baloot != null, qahwa: r.qahwa, end: w != null, auto: true });
+    }
+    // مين لازم يتحرك الحين، وكم ننتظره
+    actor() {
+      const d = this.deal;
+      if (!this.playing()) return null;
+      const base = [d.no, d.phase, d.turn, d.dbl.team, d.dbl.level, d.tricks.length, d.trick.length];
+      if (d.phase === 'redeal') return { k: base.join('|'), wait: 2200 };
+      if (d.phase === 'trickEnd') return { k: base.join('|'), wait: d.tricks.length === 7 ? 1900 : 1350 };
+      if (d.phase === 'done') return { k: base.join('|'), wait: 12000 };
+      const seats = d.phase === 'double' ? [d.dbl.team, d.dbl.team + 2] : [d.turn];
+      const ctl = seats.map((s) => this.ctl(s));
+      const k = base.concat(ctl).join('|');
+      if (ctl.includes('human')) return { k, seats, human: true, wait: LIMIT[d.phase] || 30000 };
+      if (ctl.includes('away')) return { k, seats, human: true, wait: AWAY_WAIT };
+      return { k, seats, bot: true, wait: 700 + Math.random() * 900 };
+    }
+    tickClock(now) {
+      const a = this.actor();
+      if (!a) { this.clock = null; return; }
+      if (!a.human) a.wait *= SPEED;
+      if (!this.clock || this.clock.k !== a.k) this.clock = { k: a.k, seats: a.seats || [], human: !!a.human, bot: !!a.bot, total: Math.round(a.wait), until: now + a.wait };
+    }
+    // الحركة التلقائية: بوت يلعب، أو الوقت خلص، أو ننتقل للأكلة/التوزيعة الجاية
+    autoRun(k) {
+      if (!this.clock || this.clock.k !== k || !this.playing()) return false;
+      const d = this.deal;
+      const isBot = (s) => this.ctl(s) === 'bot';
+      const realBot = (s) => { const p = this.p(this.seats()[s]); return !!(p && p.bot); };
+      switch (d.phase) {
+        case 'redeal': this.newDeal(); return true;
+        case 'trickEnd': d.collect(); break;
+        case 'done': this.newDeal(); return true;
+        case 'bid1':
+        case 'bid2': {
+          const s = d.turn;
+          const b = isBot(s) ? P.botBid(d, s) : { bid: 'pass' };
+          d.bid(s, b.bid, b.suit);
+          break;
+        }
+        case 'double': {
+          const s = d.dbl.team;
+          d.double(s, this.clock.bot ? P.botDouble(d, s) : false);
+          break;
+        }
+        case 'play': {
+          const s = d.turn;
+          if (realBot(s)) {
+            const q = P.botQaid(d, s);
+            if (q) { d.callQaid(s, q); break; }
+          }
+          const m = P.botPlay(d, s, realBot(s));
+          d.play(s, m.card, isBot(s) ? m : { declare: true });
+          break;
+        }
+        default: return false;
+      }
+      this.clock = null;
+      this.afterDeal();
+      return true;
     }
     p(id) { return this.players.find((x) => x.id === id); }
     seated() { return [...this.teams[0], ...this.teams[1]].filter(Boolean); }
@@ -101,7 +206,7 @@
         }
         case 'shuffle': {
           if (!host) return 'بس صاحب الغرفة يخلّط';
-          if (this.phase === 'play' && this.hands.length) return 'خلّطوا بعد ما تخلص الصكّة';
+          if (this.phase === 'play' && (this.hands.length || this.mode === 'play')) return 'خلّطوا بعد ما تخلص الصكّة';
           const ids = this.seated();
           for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
           const slots = [[0, 0], [1, 0], [0, 1], [1, 1]];
@@ -144,11 +249,13 @@
           this.scores = [0, 0];
           this.hands = [];
           this.seated().forEach((id) => { if (this.seatedAt[id] == null) this.seatedAt[id] = this.sakkaNo; });
+          if (this.mode === 'play') { this.dealer = null; this.newDeal(); }
           this.mark('start');
           return null;
         }
         case 'hand': {
           if (this.phase !== 'play') return 'الصكّة مو شغالة';
+          if (this.mode === 'play') return 'الحساب تلقائي في اللعب الكامل';
           if (!inTeam && !host) return 'بس اللي على الطاولة يسجّلون';
           const h = Object.assign({}, m.h);
           if (h.mode === 'sun' && h.double > 1 && h.double < 5 && !C.sunDoubleAllowed(this.scores, h.buyer)) {
@@ -165,6 +272,7 @@
         }
         case 'undo': {
           if (!inTeam && !host) return 'بس اللي على الطاولة';
+          if (this.mode === 'play') return 'ما فيه تراجع في اللعب الكامل';
           if ((this.phase !== 'play' && this.phase !== 'end') || !this.hands.length) return 'ما فيه شي ترجع عنه';
           const x = this.hands.pop();
           this.scores = [this.scores[0] - x.points[0], this.scores[1] - x.points[1]];
@@ -192,7 +300,40 @@
           this.scores = [0, 0];
           this.hands = [];
           this.phase = 'play';
+          if (this.mode === 'play') this.newDeal();
           this.mark('next', { ev });
+          return null;
+        }
+        case 'setMode': {
+          if (!host) return 'بس صاحب الغرفة يختار';
+          if (this.phase !== 'lobby') return 'تختارون قبل ما تبدأ الصكّة';
+          this.mode = m.mode === 'calc' ? 'calc' : 'play';
+          this.mark('mode');
+          return null;
+        }
+        case 'bid':
+        case 'double':
+        case 'play':
+        case 'qaid':
+        case 'dealNext': {
+          if (!this.playing()) return 'مو وقت اللعب';
+          const d = this.deal;
+          const seat = this.seatOf(pid);
+          if (seat < 0) return 'أنت في الدكّة: تتفرج بس';
+          let err = null;
+          if (m.op === 'bid') err = d.bid(seat, String(m.b || ''), m.suit ? String(m.suit) : null);
+          else if (m.op === 'double') err = d.double(seat, !!m.raise);
+          else if (m.op === 'play') err = d.play(seat, String(m.card || ''), { declare: !!m.declare, aka: !!m.aka });
+          else if (m.op === 'qaid') err = d.callQaid(seat, String(m.type || ''));
+          else if (m.op === 'dealNext') {
+            // نخلي النتيجة تبان للكل شوي قبل ما أحد يقلب
+            if (d.phase !== 'done' || Date.now() - (this.doneAt || 0) < 4000) return null;
+            this.newDeal();
+            return null;
+          }
+          if (err) return err;
+          this.clock = null;
+          this.afterDeal();
           return null;
         }
         default:
@@ -224,7 +365,15 @@
       }
     }
 
-    view() { return this.snapshot(); }
+    // كل لاعب يشوف ورقه بس
+    view(pid) {
+      const o = this.snapshot();
+      delete o.deal;
+      o.seats = this.seats();
+      if (this.deal) o.g = this.deal.view(o.seats.indexOf(pid));
+      if (this.clock) o.clock = { seats: this.clock.seats, human: this.clock.human, bot: this.clock.bot, total: this.clock.total, left: Math.max(0, Math.round(this.clock.until - Date.now())) };
+      return o;
+    }
   }
 
   /* ============ الأصوات ============ */
@@ -257,6 +406,10 @@
     swap() { tone(420, 0, 0.18, { to: 640, type: 'triangle', vol: 0.08 }); tone(640, 0.16, 0.2, { to: 420, type: 'triangle', vol: 0.07 }); },
     win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, i * 0.12, 0.35, { type: 'triangle', vol: 0.11 })); },
     undo() { tone(700, 0, 0.12, { to: 380, type: 'sine', vol: 0.08 }); },
+    card() { tone(260, 0, 0.05, { to: 140, type: 'triangle', vol: 0.12 }); tone(1900, 0, 0.025, { type: 'square', vol: 0.015 }); },
+    sweep() { tone(900, 0, 0.16, { to: 320, type: 'sine', vol: 0.05 }); },
+    deal() { for (let i = 0; i < 6; i++) tone(300 + i * 18, i * 0.05, 0.04, { to: 160, type: 'triangle', vol: 0.06 }); },
+    ping() { tone(880, 0, 0.1, { type: 'sine', vol: 0.07 }); tone(1320, 0.09, 0.16, { type: 'sine', vol: 0.06 }); },
   };
   let manifest = null;
   fetch('sounds/manifest.json').then((r) => (r.ok ? r.json() : {})).then((m) => { manifest = m || {}; }).catch(() => { manifest = {}; });
@@ -327,7 +480,10 @@
     $('#btn-sound').textContent = muted() ? '🔇' : '🔊';
     const el = $('#room');
     if (v.phase === 'lobby') el.innerHTML = lobbyHtml();
+    else if (v.mode === 'play' && v.g) el.innerHTML = gameHtml();
     else el.innerHTML = playHtml();
+    if (S.sheetKind === 'qaid' && !(v.g && v.g.canQaid)) closeSheet();
+    if (S.sheetKind === 'ledger') openSheet('ورقة الحساب', ledgerHtml(), 'b-ledger-card');
     if (S.sheetKind === 'end' && v.phase !== 'end') closeSheet();
     if (v.phase === 'end' && S.sheetKind !== 'end') openEnd();
     else if (S.sheetKind === 'end') openEnd();
@@ -408,10 +564,10 @@
             <button class="btn btn-ghost" type="button" data-act="copy">انسخ رابط الدعوة</button>
             <a class="btn btn-mint" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('تعال بلوت 🂡 ' + inviteUrl())}">أرسله واتساب</a>
           </div>
-          <fieldset class="settings b-modes">
+          <fieldset class="settings b-modes" ${host ? '' : 'disabled'}>
             <legend>وش بتلعبون؟</legend>
-            <label class="mode"><input type="radio" name="bmode" checked><span class="mode-name">حاسبة بس ✍️</span><span class="mode-desc">تلعبون بورق حقيقي، وواحد يسجّل الأبناط هنا، والحساب والدكّة علينا.</span></label>
-            <label class="mode is-soon"><input type="radio" name="bmode" disabled><span class="mode-name">لعب كامل 🂡 <small>قريب</small></span><span class="mode-desc">الورق على الجوال والحساب تلقائي.</span></label>
+            <label class="mode"><input type="radio" name="bmode" value="play" ${v.mode === 'play' ? 'checked' : ''}><span class="mode-name">لعب كامل 🂡</span><span class="mode-desc">كل واحد ورقه على جواله، والشراء والدبل والقيد والحساب تلقائي. اللي بالاسم بدون جوال يلعب عنه بوت.</span></label>
+            <label class="mode"><input type="radio" name="bmode" value="calc" ${v.mode === 'calc' ? 'checked' : ''}><span class="mode-name">حاسبة بس ✍️</span><span class="mode-desc">تلعبون بورق حقيقي، وواحد يسجّل الأبناط هنا، والحساب والدكّة علينا.</span></label>
           </fieldset>
         </aside>
       </div>`;
@@ -482,6 +638,234 @@
         </details>` : ''}
       </aside>
     </div>`;
+  }
+
+  /* ============ الطاولة: اللعب الكامل ============ */
+  const SYM = P.SUIT_SYM;
+  const RED = { H: 1, D: 1 };
+  const COURT = { J: 'ولد', Q: 'بنت', K: 'شايب' };
+  const VIOL_HELP = {
+    qate3: 'عنده من اللون ونزّل غيره',
+    kabbar: 'يقدر يعلّي بالحكم وما علّى',
+    daqq: 'ما عنده من اللون وعنده حكم وما دقّ',
+    aka: 'قال إكة وفيه ورقة أكبر منها ما طلعت',
+    locked: 'الدبل مقفول وبدأ بالحكم وعنده غيره',
+  };
+  const POS = ['bottom', 'right', 'top', 'left'];
+
+  function cardHtml(c, cls = '', tag = 'span', attrs = '') {
+    const s = c[0];
+    const r = c.slice(1);
+    const R = r === 'T' ? '10' : r;
+    const mid = COURT[r] ? `<b class="court">${COURT[r]}</b>` : `<b class="pip">${SYM[s]}</b>`;
+    return `<${tag} class="card ${RED[s] ? 'red' : 'blk'} ${cls}" ${attrs} aria-label="${esc(P.cardAr(c))}"${tag === 'button' ? ' type="button"' : ''}>
+      <i class="ix" aria-hidden="true">${R}<em>${SYM[s]}</em></i>${mid}<i class="ix ix2" aria-hidden="true">${R}<em>${SYM[s]}</em></i></${tag}>`;
+  }
+  const backs = (n) => `<span class="g-backs" aria-label="${ar(n)} ورقات">${'<i></i>'.repeat(Math.min(n, 8))}</span>`;
+
+  const mySeat = () => (S.v && S.v.seats ? S.v.seats.indexOf(S.me) : -1);
+  const seatName = (s) => name(S.v.seats[s]);
+  const seatTeamLabel = (s) => teamLabel(P.team(s));
+  function modeLabel(g) {
+    if (!g.mode) return '';
+    const m = g.mode === 'hokm' ? `حكم <span class="${RED[g.trump] ? 'red' : ''}">${SYM[g.trump]}</span>` : 'صن';
+    const d = g.dbl.level > 1 ? ` · ${C.DOUBLES.find((x) => x.level === g.dbl.level).label}${g.locked ? ' 🔒' : ''}` : '';
+    return m + d;
+  }
+  function clockFor(s) {
+    const k = S.v.clock;
+    if (!k || !k.seats.includes(s)) return '';
+    if (k.bot) return '<i class="g-think" aria-label="يفكّر"><b></b><b></b><b></b></i>';
+    const left = Math.max(0, k.left - (Date.now() - S.clockAt));
+    return `<i class="g-clock" style="--t:${k.total}ms;--d:-${k.total - left}ms" aria-hidden="true"></i>`;
+  }
+  function bidLabel(b, g) {
+    return { hokm: `حكم ${SYM[P.suit(g.faceUp)]}`, sun: 'صن', ashkal: 'أشكل', pass: 'بس' }[b] || b;
+  }
+
+  function plateHtml(s, g) {
+    const v = S.v;
+    const id = v.seats[s];
+    const p = v.players.find((x) => x.id === id);
+    const me = s === mySeat();
+    const said = (g.phase === 'bid1' || g.phase === 'bid2') && g.said[s] ? `<span class="g-said">${esc(g.said[s])}</span>` : '';
+    const decl = g.decl[s].length ? `<span class="g-decl">${g.decl[s].map((x) => esc(x.label)).join(' + ')}</span>` : '';
+    const bl = g.balootBy === s ? '<span class="g-decl gold">بلوت</span>' : '';
+    const auto = !p || p.bot ? '' : p.local ? '<small>يلعب عنه بوت</small>' : !p.connected ? '<small class="off">طاح نته 📶</small>' : '';
+    const n = typeof g.hands[s] === 'number' ? g.hands[s] : g.hands[s].length;
+    const turn = S.v.clock && S.v.clock.seats.includes(s);
+    return `<div class="g-plate pos-${POS[rel(s)]} t${P.team(s)}${P.team(s) === P.team(mySeat() < 0 ? 0 : mySeat()) ? ' ours' : ''}${turn ? ' turn' : ''}${me ? ' me' : ''}">
+      <div class="g-name"><b>${esc(p ? p.name : '—')}</b>${s === g.dealer ? '<span class="g-dealer" title="الموزّع">موزّع</span>' : ''}${s === g.buyer ? '<span class="g-buyer" title="المشتري">★</span>' : ''}</div>
+      ${auto}${me ? '' : backs(n)}${said}${decl}${bl}${clockFor(s)}
+    </div>`;
+  }
+  const rel = (s) => (s - (mySeat() < 0 ? 0 : mySeat()) + 4) % 4;
+
+  function centerHtml(g) {
+    if (g.phase === 'bid1' || g.phase === 'bid2') {
+      return `<div class="g-face">${cardHtml(g.faceUp, 'big')}<span>${g.phase === 'bid2' ? 'الجولة الثانية' : 'المكشوفة'}</span></div>`;
+    }
+    if (g.phase === 'redeal') return '<div class="g-note">كلهم قالوا بس<br><small>نوزّع من جديد…</small></div>';
+    if (g.phase === 'double') {
+      return `<div class="g-note"><span class="g-mode">${modeLabel(g)}</span><small>اشتراها ${esc(seatName(g.buyer))}${g.receiver !== g.buyer ? ` وراحت المكشوفة لـ${esc(seatName(g.receiver))}` : ''}</small></div>`;
+    }
+    if (g.phase === 'done') return resultHtml(g);
+    const trick = g.phase === 'trickEnd' || g.trick.length ? g.trick : [];
+    const win = g.phase === 'trickEnd' ? P.trickWinner(g.trick, g.trump) : null;
+    return `<div class="g-trick">${trick.map((t) => cardHtml(t.card, `at-${POS[rel(t.seat)]}${S.fly.has(t.card) ? ' fly' : ''}${win === t.seat ? ' won' : ''}`, 'span', `style="--z:${g.trick.indexOf(t)}"`) + (t.aka ? `<span class="g-aka at-${POS[rel(t.seat)]}">إكة</span>` : '')).join('')}</div>`;
+  }
+
+  function resultHtml(g) {
+    const r = g.result;
+    if (!r) return '';
+    const [a, b] = order();
+    const buyerT = P.team(g.buyer);
+    let head;
+    if (r.outcome === 'qaid') {
+      const q = g.qaid;
+      head = q.ok ? `⚖️ قيد صح! ${esc(seatName(q.seat))} مسك ${esc(seatName(q.found.seat))}: ${esc(P.VIOLATIONS[q.type])} (${esc(P.cardAr(q.found.card))})`
+        : `⚖️ قيد غلط: ${esc(seatName(q.seat))} قال «${esc(P.VIOLATIONS[q.type])}» وما فيه`;
+    } else if (r.outcome === 'kaboot') head = `🔥 كبوت لـ${teamLabel(r.winner) === 'لنا' ? 'نا' : 'هم'}!`;
+    else if (r.outcome === 'lost') head = myTeam() === buyerT ? 'اشترينا وطحنا 😬' : myTeam() >= 0 ? 'اشتروا وطاحوا 😏' : `${esc(teamLabel(buyerT))} اشتروا وطاحوا`;
+    else if (r.outcome === 'tie') head = 'تعادل: النص بالنص';
+    else head = r.winner === myTeam() ? 'كسبناها 👏' : `اللعبة لـ${teamLabel(r.winner) === 'لهم' ? 'هم' : ' ' + teamLabel(r.winner)}`;
+    const seated = mySeat() >= 0;
+    return `<div class="g-result" role="status">
+      <h3>${head}</h3>
+      <div class="g-res-nums">${[a, b].map((t) => `<div class="${r.winner === t ? 'win' : ''}"><span>${esc(teamLabel(t))}</span><strong>${ar(r.points[t])}</strong><small>${ar(g.taken[t])} بنط · ${ar(g.tcount[t])} أكلات</small></div>`).join('')}</div>
+      <details class="g-res-more"><summary>كيف انحسبت؟</summary><ul class="b-out-lines">${r.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul></details>
+      ${seated && S.v.phase === 'play' ? '<button class="btn btn-tea" type="button" data-act="dealNext">التوزيعة الجاية</button>' : ''}
+    </div>`;
+  }
+
+  function statusText(g) {
+    const me = mySeat();
+    const who = (s) => (s === me ? 'دورك' : `دور ${esc(seatName(s))}`);
+    switch (g.phase) {
+      case 'bid1': case 'bid2': return g.turn === me ? 'دورك: تشتري؟' : `ننتظر ${esc(seatName(g.turn))} يقرر…`;
+      case 'double': return me >= 0 && P.team(me) === g.dbl.team ? (g.dbl.level === 1 ? 'تدبّلون؟' : `يبون ${C.DOUBLES.find((x) => x.level === g.dbl.level).label}… تردّون؟`) : `ننتظر ${esc(seatTeamLabel(g.dbl.team))} على الدبل…`;
+      case 'play': return who(g.turn) + (g.turn === me && g.trick.length === 0 ? ': ابدأ' : '');
+      case 'trickEnd': { const w = P.trickWinner(g.trick, g.trump); return `الأكلة لـ${w === me ? 'ك' : esc(seatName(w))}`; }
+      default: return '';
+    }
+  }
+
+  function actionsHtml(g) {
+    const me = mySeat();
+    if (me < 0) return '<p class="wait-note">أنت في الدكّة: تتفرج لين يجي دورك.</p>';
+    const btns = [];
+    if ((g.phase === 'bid1' || g.phase === 'bid2') && g.turn === me) {
+      for (const b of g.bidOptions) {
+        if (b === 'thani') {
+          for (const s of P.SUITS) if (s !== P.suit(g.faceUp)) btns.push(`<button class="btn btn-ghost g-suit ${RED[s] ? 'red' : ''}" type="button" data-bid="thani" data-suit="${s}">ثاني ${SYM[s]}</button>`);
+        } else btns.push(`<button class="btn ${b === 'pass' ? 'btn-ghost' : 'btn-tea'}" type="button" data-bid="${b}">${bidLabel(b, g)}</button>`);
+      }
+    } else if (g.phase === 'double' && P.team(me) === g.dbl.team) {
+      const nxt = C.DOUBLES.find((x) => x.level === g.dbl.level + 1);
+      if (nxt) btns.push(`<button class="btn btn-tea" type="button" data-dbl="1">${nxt.label}${g.dbl.level + 1 === 2 || g.dbl.level + 1 === 4 ? ' 🔒' : ''}</button>`);
+      btns.push('<button class="btn btn-ghost" type="button" data-dbl="0">بس، العب</button>');
+    } else if (g.phase === 'play' && g.turn === me) {
+      if (g.myProjects.length) btns.push(`<button class="g-chip${S.declare ? ' on' : ''}" type="button" data-act="declare" aria-pressed="${S.declare}">${S.declare ? '✓ ' : ''}أعلن ${esc(g.myProjects.join(' + '))}</button>`);
+      if (S.lift && g.trump && !g.trick.length && P.suit(S.lift) !== g.trump && P.rank(S.lift) !== 'A') btns.push(`<button class="g-chip${S.akaOn ? ' on' : ''}" type="button" data-act="aka" aria-pressed="${S.akaOn}">${S.akaOn ? '✓ ' : ''}إكة</button>`);
+    }
+    if (g.canQaid && me >= 0) btns.push('<button class="g-chip qaid" type="button" data-act="qaid">⚖️ قيّد</button>');
+    return btns.length ? `<div class="g-actions">${btns.join('')}</div>` : '';
+  }
+
+  function handHtml(g) {
+    const me = mySeat();
+    if (me < 0) return '';
+    const cards = g.hands[me];
+    const myTurn = g.phase === 'play' && g.turn === me;
+    const tip = myTurn && !S.tipped ? '<p class="g-tip">اضغط الورقة ترتفع، واضغطها مرة ثانية ترميها</p>' : '';
+    const warn = myTurn && S.lift && !g.legal.includes(S.lift) ? `<p class="g-warn">انتبه: هذي ${esc(P.VIOLATIONS[P.violationOf(cards, S.lift, g.trick, g.trump, g.locked)] || 'غلط')}، يقدرون يقيّدون عليك</p>` : '';
+    return `${tip}${warn}<div class="g-hand${myTurn ? ' live' : ''}" style="--n:${cards.length}">${cards.map((c) =>
+      cardHtml(c, `${S.lift === c ? 'up' : ''}${myTurn && !g.legal.includes(c) ? ' bad' : ''}`, 'button', `data-card="${c}" ${myTurn ? '' : 'aria-disabled="true"'}`)).join('')}</div>
+      ${g.balootSeat === me && g.trump && g.balootBy == null ? '<p class="g-tip gold">معك بلوت 👑 ينحسب لحاله لما ترمي الثانية</p>' : ''}`;
+  }
+
+  function gameHtml() {
+    const v = S.v;
+    const g = v.g;
+    const host = isHost();
+    const [a, b] = order();
+    const pill = (t) => `<div class="g-pill t${t}${myTeam() === t ? ' mine' : ''}"><span>${esc(teamLabel(t))}</span><strong>${ar(v.scores[t])}</strong>${v.streak.team === t && v.streak.n ? `<i>${'👑'.repeat(v.streak.n)}</i>` : ''}</div>`;
+    const seatsOrder = [0, 1, 2, 3].sort((x, y) => rel(x) - rel(y));
+    return `<div class="b-wrap b-grid g-wrap">
+      <div class="b-main g-main">
+        <div class="g-bar">${pill(a)}<button class="g-mid" type="button" data-act="ledger" aria-label="ورقة الحساب"><span class="g-mode">${modeLabel(g) || 'التوزيع'}</span><small>من ${ar(C.TARGET)} · 📜</small></button>${pill(b)}</div>
+        <div class="g-table phase-${g.phase}">
+          ${seatsOrder.map((s) => plateHtml(s, g)).join('')}
+          <div class="g-center">${centerHtml(g)}</div>
+        </div>
+        <p class="g-status" aria-live="polite">${statusText(g)}</p>
+        ${actionsHtml(g)}
+        ${handHtml(g)}
+      </div>
+      <aside class="b-side">
+        ${wide() ? ledgerHtml() : ''}
+        ${benchHtml()}
+        ${host ? `<details class="b-host-tools" ${S.toolsOpen ? 'open' : ''}><summary>أدوات صاحب الغرفة</summary>
+          <p class="b-hint">تبدّل لاعب طاح نته: اضغطه وبعدين اضغط واحد من الدكّة. ورقه ينتقل للي يقعد مكانه.</p>
+          ${tableHtml()}
+          <button class="btn btn-ghost" type="button" data-act="bot" ${v.players.length >= 8 ? 'disabled' : ''}>أضف بوت للدكّة 🤖</button>
+        </details>` : ''}
+      </aside>
+    </div>`;
+  }
+
+  function openQaid(step) {
+    const g = S.v.g;
+    if (!g || !g.canQaid) return closeSheet();
+    S.sheetKind = 'qaid';
+    if (!step) {
+      const types = g.trump ? Object.keys(P.VIOLATIONS) : ['qate3'];
+      openSheet('قيّد على مين غلط؟', `<p class="b-muted">القيد ينهي اللعبة. إذا صح تاخذونها كاملة، وإذا غلط تروح لهم.</p>
+        <div class="g-qaid">${types.map((t) => `<button class="g-qaid-btn" type="button" data-qtype="${t}"><b>${P.VIOLATIONS[t]}</b><small>${VIOL_HELP[t]}</small></button>`).join('')}</div>`);
+    } else {
+      openSheet('متأكد؟', `<p class="g-confirm">تقيّد: <b>${P.VIOLATIONS[step]}</b></p>
+        <p class="b-muted">إذا ما فيه غلطة من الخصم، اللعبة كاملة تروح لهم.</p>
+        <div class="b-row"><button class="btn btn-tea" type="button" data-qgo="${step}">إيه، قيّد</button><button class="btn btn-ghost" type="button" data-close>لا، رجوع</button></div>`);
+    }
+  }
+
+  // الأحداث الجديدة في التوزيعة (للأصوات وحركة الورق)
+  function dealFresh(g) {
+    S.fly = new Set();
+    if (!g) return [];
+    if (S.gNo !== g.no) {
+      S.gNo = g.no;
+      S.gSeq = g.seq;
+      S.lift = null;
+      S.declare = true;
+      S.akaOn = false;
+      return [{ kind: 'newDeal' }];
+    }
+    const fresh = g.events.filter((e) => e.seq > (S.gSeq || 0));
+    S.gSeq = g.seq;
+    for (const e of fresh) if (e.kind === 'play') S.fly.add(e.card);
+    const mine = mySeat() >= 0 && Array.isArray(g.hands[mySeat()]) ? g.hands[mySeat()] : [];
+    if (S.lift && !mine.includes(S.lift)) S.lift = null;
+    return fresh;
+  }
+  function reactDeal(g, fresh) {
+    if (!g || !fresh.length) return;
+    const me = mySeat();
+    for (const e of fresh) {
+      if (e.kind === 'newDeal') sfx('deal');
+      else if (e.kind === 'play') sfx('card');
+      else if (e.kind === 'trick') sfx(me >= 0 && P.team(e.winner) === P.team(me) ? 'coins' : 'sweep');
+      else if (e.kind === 'bought') sfx('write');
+      else if (e.kind === 'double') { if (!voice('double')) sfx('swap'); toast(`${seatName(e.seat)}: ${e.label}!`); }
+      else if (e.kind === 'baloot') { if (!voice('baloot')) sfx('coins'); toast(`بلوت لـ${seatName(e.seat)} 👑`); }
+      else if (e.kind === 'ghasheem') toast(`غشيم 🤦 ${seatName(e.seat)} قطع إكة خويه`);
+      else if (e.kind === 'qaid') { if (!voice(e.ok ? 'qaid-sah' : 'qaid-ghalat')) sfx(e.ok ? 'win' : 'undo'); }
+      else if (e.kind === 'declare') toast(`${seatName(e.seat)}: ${e.labels.join(' + ')}`);
+    }
+    const myTurnNow = me >= 0 && ((g.phase === 'play' || g.phase === 'bid1' || g.phase === 'bid2') && g.turn === me || (g.phase === 'double' && P.team(me) === g.dbl.team));
+    const key = [g.no, g.phase, g.tricks.length, g.trick.length, g.dbl.level].join('|');
+    if (myTurnNow && S.turnKey !== key) { sfx('ping'); try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(25); } catch (_) {} }
+    S.turnKey = myTurnNow ? key : null;
   }
 
   /* ---------- البوتات: لعبة عشوائية معقولة للتجربة ---------- */
@@ -642,7 +1026,7 @@
         ${v.hands.length && v.hands[v.hands.length - 1].qahwa ? '<p class="b-ev gold">☕ قهوة! الصكّة انحسمت مرة وحدة.</p>' : ''}
         ${swap}
         ${canWrite() ? `<button class="btn btn-tea btn-big" type="button" data-act="next">الصكّة الجاية</button>
-        <button class="text-btn" type="button" data-act="undo">↩︎ لحظة، آخر لعبة غلط</button>` : '<p class="wait-note">ننتظر اللي على الطاولة يبدؤون الصكّة الجاية.</p>'}
+        ${v.mode === 'play' ? '' : '<button class="text-btn" type="button" data-act="undo">↩︎ لحظة، آخر لعبة غلط</button>'}` : '<p class="wait-note">ننتظر اللي على الطاولة يبدؤون الصكّة الجاية.</p>'}
       </div>`, 'b-end-card');
   }
 
@@ -663,9 +1047,12 @@
   function onState(v, first) {
     const prevSeq = S.v ? S.v.seq : 0;
     S.v = v;
+    S.clockAt = Date.now();
     store.set(KEYS.last, { at: Date.now(), code: S.code, me: S.me, v });
     if (S.room == null) store.set(KEYS.session, { code: S.code, token: S.token, name: S.name, host: false });
+    const fresh = dealFresh(v.g);
     render();
+    if (!first) reactDeal(v.g, fresh);
     if (!first && v.last && v.last.seq > prevSeq) react(v.last);
   }
 
@@ -705,10 +1092,23 @@
 
   /* ---------- صاحب الغرفة ---------- */
   function hostBroadcast() {
-    const v = S.room.view();
-    for (const [conn] of S.conns) S.net.send(conn, { t: 'state', v, you: S.conns.get(conn) });
-    store.set(KEYS.host, { code: S.code, me: S.me, room: S.room.snapshot(), at: Date.now() });
-    onState(v);
+    const room = S.room;
+    room.tickClock(Date.now());
+    for (const [conn, pid] of S.conns) S.net.send(conn, { t: 'state', v: room.view(pid), you: pid });
+    store.set(KEYS.host, { code: S.code, me: S.me, room: room.snapshot(), at: Date.now() });
+    onState(room.view(S.me));
+    schedule();
+  }
+  // المؤقت عند صاحب الغرفة: البوتات، الوقت، والانتقال بين الأكلات
+  function schedule() {
+    clearTimeout(S.autoT);
+    const room = S.room;
+    if (!room || !room.clock) return;
+    const k = room.clock.k;
+    S.autoT = setTimeout(() => {
+      if (S.room !== room) return;
+      if (room.autoRun(k)) hostBroadcast();
+    }, Math.max(0, room.clock.until - Date.now()));
   }
 
   function startHost(sess, restoreFrom) {
@@ -838,6 +1238,7 @@
 
   function leave() {
     clearInterval(botRun);
+    clearTimeout(S.autoT);
     try { S.net && S.net.destroy(); } catch (_) {}
     Object.assign(S, { role: null, net: null, room: null, me: null, v: null, code: null, sel: null, calc: null, sheetKind: null });
     S.conns = new Map();
@@ -924,6 +1325,27 @@
     const bl = t.closest('[data-baloot]');
     if (bl && S.calc) { const tt = Number(bl.dataset.baloot); S.calc.baloot = S.calc.baloot === tt ? null : tt; sfx('write'); return openCalc(); }
 
+    // اللعب الكامل
+    const cardBtn = t.closest('.g-hand [data-card]');
+    if (cardBtn && S.v && S.v.g) {
+      const g = S.v.g;
+      const c = cardBtn.dataset.card;
+      if (!(g.phase === 'play' && g.turn === mySeat())) return;
+      if (S.lift !== c) { S.lift = c; S.akaOn = false; sfx('write'); return render(); }
+      S.tipped = true;
+      const aka = S.akaOn && g.trump && !g.trick.length && P.suit(c) !== g.trump;
+      S.lift = null;
+      return send({ op: 'play', card: c, declare: S.declare && g.myProjects.length > 0, aka });
+    }
+    const bidBtn = t.closest('[data-bid]');
+    if (bidBtn) return send({ op: 'bid', b: bidBtn.dataset.bid, suit: bidBtn.dataset.suit || null });
+    const dblBtn = t.closest('[data-dbl]');
+    if (dblBtn) return send({ op: 'double', raise: dblBtn.dataset.dbl === '1' });
+    const qt = t.closest('[data-qtype]');
+    if (qt) return openQaid(qt.dataset.qtype);
+    const qg = t.closest('[data-qgo]');
+    if (qg) { closeSheet(); return send({ op: 'qaid', type: qg.dataset.qgo }); }
+
     const line = t.closest('.b-line[data-hand]');
     if (line) {
       const x = S.v.hands[Number(line.dataset.hand)];
@@ -954,7 +1376,15 @@
         if (confirm('تبي تمسح آخر لعبة من الورقة؟')) { closeSheet(); send({ op: 'undo' }); }
         break;
       case 'next': closeSheet(); send({ op: 'next' }); break;
+      case 'dealNext': send({ op: 'dealNext' }); break;
+      case 'declare': S.declare = !S.declare; render(); break;
+      case 'aka': S.akaOn = !S.akaOn; render(); break;
+      case 'qaid': openQaid(); break;
+      case 'ledger': S.sheetKind = 'ledger'; openSheet('ورقة الحساب', ledgerHtml(), 'b-ledger-card'); break;
     }
+  });
+  document.addEventListener('change', (e) => {
+    if (e.target.name === 'bmode' && isHost()) send({ op: 'setMode', mode: e.target.value });
   });
 
   document.addEventListener('input', (e) => {

@@ -38,6 +38,7 @@ python -m http.server 8765
 node tests/rules-test.js
 node tests/engine-test.js
 node tests/baloot-test.js
+node tests/baloot-play-test.js
 ```
 
 ## الملفات
@@ -49,5 +50,9 @@ games/wajhain/         لعبة وجهين
   engine.js           القوانين
   net.js              الاتصال بين الأجهزة
   app.js              الواجهة
+games/baloot/          البلوت
+  score.js            الحساب والدكّة
+  cards.js            اللعب الكامل: الشراء والدبل والأكلات والمشاريع والقيد والبوتات
+  app.js              الغرفة والطاولة والحاسبة
 tests/                اختبارات القوانين
 ```
