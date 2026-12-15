@@ -280,3 +280,54 @@
 @media (prefers-reduced-motion: reduce) {
   .b-ledger-mini, .b-ledger-mini i, .b-line.fresh .b-num, .b-end-score div.win { animation: none; opacity: 1; }
 }
+
+/* ---------- البوتات ---------- */
+.b-bot-row .btn { font-size: 0.92rem; }
+
+/* ---------- الكمبيوتر: نستغل العرض ---------- */
+.b-main, .b-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.b-seat b { overflow-wrap: anywhere; }
+.b-calc-fields, .b-calc-side { display: grid; gap: 14px; align-content: start; }
+
+@media (min-width: 960px) {
+  .b-wrap.b-grid {
+    max-width: 1240px;
+    padding: 28px 32px 48px;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    gap: 32px;
+    align-items: start;
+  }
+  .b-side { position: sticky; top: 84px; }
+  .b-score { gap: 16px; }
+  .b-team { padding: 16px 20px 18px; }
+  .b-team-top strong { font-size: 1.8rem; }
+  .b-team-names { font-size: 0.95rem; }
+  .b-big { font-size: 4.6rem; }
+  .b-bar { height: 8px; }
+  .b-paper { --row: 58px; }
+  .b-paper-head { height: 64px; font-size: 2rem; }
+  .b-paper { background-position: 0 0, 0 64px; }
+  .b-num { font-size: 2.2rem; }
+  .b-mid { font-size: 0.78rem; }
+  .b-paper-head, .b-line, .b-total { grid-template-columns: 1fr 120px 1fr; }
+  .b-total { height: 72px; font-size: 2.8rem; }
+  .b-table { grid-template-rows: auto 120px auto; }
+  .b-seat { min-height: 68px; }
+  .b-lobby-title { margin-top: 0; }
+  .wait-title { margin-top: 0; }
+
+  /* الحاسبة: الخيارات يمين والنتيجة يسار وثابتة */
+  .sheet-card.b-calc-card { width: min(100%, 940px); padding: 24px 28px; }
+  .b-calc { grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  .b-calc-side { position: sticky; top: 0; }
+  .b-out-nums strong { font-size: 3rem; }
+  .b-board { font-size: 1rem; }
+  .sheet-card { width: min(100%, 640px); }
+}
+
+/* جوال صغير: نخفف الزحمة */
+@media (max-width: 380px) {
+  .b-wrap { padding-inline: 10px; }
+  .b-big { font-size: 2.6rem; }
+  .b-paper-head, .b-line, .b-total { grid-template-columns: 1fr 52px 1fr; }
+}

@@ -118,6 +118,16 @@
           this.mark('join', { id: p.id });
           return null;
         }
+        case 'addBot': {
+          if (!host) return 'بس صاحب الغرفة يضيف';
+          if (this.players.length >= 8) return 'الغرفة فيها ٨';
+          const names = ['أبو سعد', 'الشايب', 'بو ناصر', 'القرم', 'أبو شهاب', 'ولد الحارة', 'أبو ريان', 'الذيب'];
+          const free = names.filter((n) => !this.players.some((x) => x.name === n + ' 🤖'));
+          const p = this.addPlayer('b_' + rid(6), (free[0] || 'بوت') + ' 🤖', null, true);
+          p.bot = true;
+          this.mark('join', { id: p.id });
+          return null;
+        }
         case 'kick': {
           if (!host || m.id === this.hostId) return 'ما تقدر';
           if (this.phase !== 'lobby' && this.teamOf(m.id) >= 0) return 'بدّله بواحد من الدكّة أول';
@@ -299,7 +309,10 @@
   // لنا ولهم من عين اللي يشوف، واللي في الدكّة يشوف الأسماء
   function teamLabel(t) {
     const mt = myTeam();
-    if (mt < 0) return teamNames(t);
+    if (mt < 0) {
+      const first = S.v.teams[t].find(Boolean);
+      return first ? 'فريق ' + name(first).replace(/\s*🤖/u, '') : '—';
+    }
     return t === mt ? 'لنا' : 'لهم';
   }
   // ترتيب الأعمدة: فريقي أول (يمين)
@@ -361,39 +374,46 @@
     </section>`;
   }
 
+  const wide = () => window.matchMedia('(min-width: 960px)').matches;
+  const hasBots = () => S.v.players.some((p) => p.bot);
+
   function lobbyHtml() {
     const v = S.v;
     const host = isHost();
-    const four = v.teams.flat().filter(Boolean).length === 4;
+    const seatedN = v.teams.flat().filter(Boolean).length;
+    const four = seatedN === 4;
     return `
-      <div class="b-wrap">
-        <div class="ticket"><span>رقم الغرفة</span><strong class="ticket-code" dir="ltr">${S.code}</strong></div>
-        <div class="share-row">
-          <button class="btn btn-ghost" type="button" data-act="copy">انسخ رابط الدعوة</button>
-          <a class="btn btn-mint" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('تعال بلوت 🂡 ' + inviteUrl())}">أرسله واتساب</a>
+      <div class="b-wrap b-grid">
+        <div class="b-main">
+          <h2 class="wait-title">الطاولة</h2>
+          ${host ? '<p class="b-hint">اضغط لاعب وبعدين لاعب ثاني أو مقعد فاضي عشان تبدّلهم.</p>' : ''}
+          ${tableHtml()}
+          ${benchHtml()}
+          ${host ? `
+            <form class="b-add" data-form="addLocal">
+              <input name="n" maxlength="16" placeholder="أضف لاعب بالاسم (بدون جوال)" aria-label="اسم اللاعب" autocomplete="off">
+              <button class="btn btn-ghost" type="submit">أضف</button>
+            </form>
+            <div class="b-row">
+              <button class="btn btn-ghost" type="button" data-act="bot" ${v.players.length >= 8 ? 'disabled' : ''}>أضف بوت 🤖</button>
+              <button class="btn btn-ghost" type="button" data-act="shuffle" ${four ? '' : 'disabled'}>🎲 خلّط الفرق</button>
+            </div>
+            <button class="btn btn-tea btn-big" type="button" data-act="start" ${four ? '' : 'disabled'}>${four ? 'ابدأ الصكّة' : `ننتظر ${ar(4 - seatedN)} على الطاولة…`}</button>
+            ${four ? '' : '<p class="wait-note">لحالك؟ أضف بوتات 🤖 وجرّب.</p>'}
+          ` : '<p class="wait-note">صاحب الغرفة يرتّب الفرق ويبدأ.</p>'}
         </div>
-
-        <fieldset class="settings b-modes">
-          <legend>وش بتلعبون؟</legend>
-          <label class="mode"><input type="radio" name="bmode" checked><span class="mode-name">حاسبة بس ✍️</span><span class="mode-desc">تلعبون بورق حقيقي، وواحد يسجّل الأبناط هنا، والحساب والدكّة علينا.</span></label>
-          <label class="mode is-soon"><input type="radio" name="bmode" disabled><span class="mode-name">لعب كامل 🂡 <small>قريب</small></span><span class="mode-desc">الورق على الجوال والحساب تلقائي.</span></label>
-        </fieldset>
-
-        <h2 class="wait-title">الطاولة</h2>
-        ${host ? '<p class="b-hint">اضغط لاعب وبعدين لاعب ثاني أو مقعد عشان تبدّلهم.</p>' : ''}
-        ${tableHtml()}
-        ${benchHtml()}
-
-        ${host ? `
-          <form class="b-add" data-form="addLocal">
-            <input name="n" maxlength="16" placeholder="أضف لاعب بالاسم (بدون جوال)" aria-label="اسم اللاعب" autocomplete="off">
-            <button class="btn btn-ghost" type="submit">أضف</button>
-          </form>
-          <div class="b-row">
-            <button class="btn btn-ghost" type="button" data-act="shuffle" ${four ? '' : 'disabled'}>🎲 خلّط الفرق</button>
+        <aside class="b-side">
+          <div class="ticket"><span>رقم الغرفة</span><strong class="ticket-code" dir="ltr">${S.code}</strong></div>
+          <div class="share-row">
+            <button class="btn btn-ghost" type="button" data-act="copy">انسخ رابط الدعوة</button>
+            <a class="btn btn-mint" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('تعال بلوت 🂡 ' + inviteUrl())}">أرسله واتساب</a>
           </div>
-          <button class="btn btn-tea btn-big" type="button" data-act="start" ${four ? '' : 'disabled'}>${four ? 'ابدأ الصكّة' : `ننتظر ${ar(4 - v.teams.flat().filter(Boolean).length)} على الطاولة…`}</button>
-        ` : '<p class="wait-note">صاحب الغرفة يرتّب الفرق ويبدأ.</p>'}
+          <fieldset class="settings b-modes">
+            <legend>وش بتلعبون؟</legend>
+            <label class="mode"><input type="radio" name="bmode" checked><span class="mode-name">حاسبة بس ✍️</span><span class="mode-desc">تلعبون بورق حقيقي، وواحد يسجّل الأبناط هنا، والحساب والدكّة علينا.</span></label>
+            <label class="mode is-soon"><input type="radio" name="bmode" disabled><span class="mode-name">لعب كامل 🂡 <small>قريب</small></span><span class="mode-desc">الورق على الجوال والحساب تلقائي.</span></label>
+          </fieldset>
+        </aside>
       </div>`;
   }
 
@@ -436,21 +456,78 @@
   function playHtml() {
     const v = S.v;
     const host = isHost();
-    return `<div class="b-wrap">
-      ${scoreHead()}
-      ${canWrite() ? `<button class="btn btn-tea btn-big b-write" type="button" data-act="calc" ${v.phase !== 'play' ? 'disabled' : ''}>✍️ سجّل لعبة</button>` : '<p class="wait-note">أنت في الدكّة: تتفرج على الحساب لين يجي دورك.</p>'}
-      ${ledgerHtml()}
-      ${canWrite() && v.hands.length ? '<button class="text-btn" type="button" data-act="undo">↩︎ تراجع عن آخر لعبة</button>' : ''}
-      ${benchHtml()}
-      ${host ? `<details class="b-host-tools"><summary>أدوات صاحب الغرفة</summary>
-        <p class="b-hint">تبدّل لاعب طاح نته: اضغطه وبعدين اضغط واحد من الدكّة.</p>
-        ${tableHtml()}
-        <form class="b-add" data-form="addLocal">
-          <input name="n" maxlength="16" placeholder="أضف لاعب بالاسم للدكّة" aria-label="اسم اللاعب" autocomplete="off">
-          <button class="btn btn-ghost" type="submit">أضف</button>
-        </form>
-      </details>` : ''}
+    const botTools = host && hasBots() && v.phase === 'play'
+      ? `<div class="b-row b-bot-row">
+          <button class="btn btn-ghost" type="button" data-act="botHand">🤖 لعبة عشوائية</button>
+          <button class="btn btn-ghost" type="button" data-act="botSakka">⏩ خلّص الصكّة</button>
+        </div>` : '';
+    return `<div class="b-wrap b-grid">
+      <div class="b-main">
+        ${scoreHead()}
+        ${canWrite() ? `<button class="btn btn-tea btn-big b-write" type="button" data-act="calc" ${v.phase !== 'play' ? 'disabled' : ''}>✍️ سجّل لعبة</button>` : '<p class="wait-note">أنت في الدكّة: تتفرج على الحساب لين يجي دورك.</p>'}
+        ${botTools}
+        ${ledgerHtml()}
+        ${canWrite() && v.hands.length ? '<button class="text-btn" type="button" data-act="undo">↩︎ تراجع عن آخر لعبة</button>' : ''}
+      </div>
+      <aside class="b-side">
+        ${benchHtml()}
+        ${host ? `<details class="b-host-tools" ${wide() || S.toolsOpen ? 'open' : ''}><summary>أدوات صاحب الغرفة</summary>
+          <p class="b-hint">تبدّل لاعب طاح نته: اضغطه وبعدين اضغط واحد من الدكّة.</p>
+          ${tableHtml()}
+          <form class="b-add" data-form="addLocal">
+            <input name="n" maxlength="16" placeholder="أضف لاعب بالاسم للدكّة" aria-label="اسم اللاعب" autocomplete="off">
+            <button class="btn btn-ghost" type="submit">أضف</button>
+          </form>
+          <button class="btn btn-ghost" type="button" data-act="bot" ${v.players.length >= 8 ? 'disabled' : ''}>أضف بوت للدكّة 🤖</button>
+        </details>` : ''}
+      </aside>
     </div>`;
+  }
+
+  /* ---------- البوتات: لعبة عشوائية معقولة للتجربة ---------- */
+  function randomHand(scores) {
+    const r = Math.random;
+    const pick = (arr) => arr[Math.floor(r() * arr.length)];
+    const mode = r() < 0.65 ? 'hokm' : 'sun';
+    const buyer = r() < 0.5 ? 0 : 1;
+    const h = { mode, buyer, projects: [[], []], double: 1 };
+    for (const t of [0, 1]) {
+      const x = r();
+      if (x < 0.06) h.projects[t].push('hundred');
+      else if (x < 0.16) h.projects[t].push('fifty');
+      else if (x < 0.36) h.projects[t].push('sira');
+    }
+    if (h.projects[0].length && h.projects[1].length && h.projects[0][0] === h.projects[1][0]) h.projTie = pick([0, 1]);
+    if (mode === 'sun' && r() < 0.04) h.projects[buyer] = ['four'];
+    if (mode === 'hokm' && r() < 0.12) h.baloot = pick([0, 1]);
+    const d = r();
+    if (d < 0.1 && (mode === 'hokm' || C.sunDoubleAllowed(scores, buyer))) h.double = d < 0.015 ? 3 : 2;
+    const k = r();
+    if (k < 0.05) h.kaboot = r() < 0.8 ? buyer : 1 - buyer;
+    else if (k < 0.08) h.qaid = pick([0, 1]);
+    else {
+      const M = C.MODES[mode];
+      // المشتري يكسب أغلب الوقت، فالخصم ياخذ أقل من النص عادة
+      const share = Math.min(0.9, Math.max(0.05, (r() < 0.72 ? 0.18 + r() * 0.3 : 0.5 + r() * 0.3)));
+      const opp = Math.round(M.total * share);
+      h.abnat = [null, null];
+      h.abnat[1 - buyer] = opp;
+    }
+    return h;
+  }
+  let botRun = null;
+  function botHand() {
+    if (!S.v || S.v.phase !== 'play') return false;
+    let h;
+    for (let i = 0; i < 20; i++) { h = randomHand(S.v.scores); if (!C.scoreHand(h).error) break; }
+    send({ op: 'hand', h });
+    return true;
+  }
+  function botSakka() {
+    clearInterval(botRun);
+    botRun = setInterval(() => {
+      if (!S.v || S.v.phase !== 'play' || !botHand()) clearInterval(botRun);
+    }, 900);
   }
 
   /* ---------- الحاسبة ---------- */
@@ -496,6 +573,7 @@
 
     openSheet('سجّل لعبة', `
       <div class="b-calc">
+       <div class="b-calc-fields">
         <div class="b-field"><span class="b-lab">نوع اللعب</span>${seg('mode', [['hokm', 'حكم'], ['sun', 'صن']], c.mode)}</div>
         <div class="b-field"><span class="b-lab">مين اشترى؟</span>${teamSeg('buyer', c.buyer)}</div>
         <div class="b-field"><span class="b-lab">وش صار؟</span>${seg('kind', [['normal', 'عادي'], ['kaboot', 'كبوت'], ['qaid', 'قيد']], c.kind)}</div>
@@ -513,8 +591,11 @@
         </div>
         <div id="calc-tie"></div>
         <div class="b-field"><span class="b-lab">الدبل</span>${seg('double', dbl, c.double)}${sunLock ? '<small class="b-muted">دبل الصن: بس إذا اللي يدبّل تحت ١٠٠ والمشتري فوق ١٠٠.</small>' : ''}</div>
+       </div>
+       <div class="b-calc-side">
         <div id="calc-out" class="b-out"></div>
         <button id="calc-save" class="btn btn-tea btn-big" type="button" data-act="save">سجّل</button>
+       </div>
       </div>`, 'b-calc-card');
     updateCalcOut();
   }
@@ -631,6 +712,10 @@
   }
 
   function startHost(sess, restoreFrom) {
+    try { S.net && S.net.destroy(); } catch (_) {}
+    S.net = null;
+    S.conns = new Map();
+    S.v = null;
     S.role = 'host';
     S.name = sess.name;
     S.token = sess.token;
@@ -703,6 +788,10 @@
 
   /* ---------- اللاعب ---------- */
   function startClient(sess) {
+    try { S.net && S.net.destroy(); } catch (_) {}
+    S.net = null;
+    S.conns = new Map();
+    S.v = null;
     S.role = 'client';
     S.room = null;
     S.name = sess.name;
@@ -748,6 +837,7 @@
   }
 
   function leave() {
+    clearInterval(botRun);
     try { S.net && S.net.destroy(); } catch (_) {}
     Object.assign(S, { role: null, net: null, room: null, me: null, v: null, code: null, sel: null, calc: null, sheetKind: null });
     S.conns = new Map();
@@ -847,6 +937,9 @@
         navigator.clipboard.writeText(inviteUrl()).then(() => toast('نسخنا الرابط 👍'), () => toast(inviteUrl()));
         break;
       case 'shuffle': send({ op: 'shuffle' }); break;
+      case 'bot': send({ op: 'addBot' }); break;
+      case 'botHand': botHand(); break;
+      case 'botSakka': botSakka(); break;
       case 'start': send({ op: 'start' }); break;
       case 'calc': S.calc = newCalc(); openCalc(); break;
       case 'save': {
@@ -920,6 +1013,9 @@
       <a class="btn btn-mint" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('تعال بلوت 🂡 ' + inviteUrl())}">واتساب</a></div>
       <p class="b-muted">اللي يدخل والطاولة مليانة يقعد في الدكّة.</p>`);
   });
+  document.addEventListener('toggle', (e) => { if (e.target.classList && e.target.classList.contains('b-host-tools')) S.toolsOpen = e.target.open; }, true);
+  let wasWide = wide();
+  window.addEventListener('resize', () => { if (wide() !== wasWide) { wasWide = wide(); render(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
 
   /* ---------- البداية ---------- */
