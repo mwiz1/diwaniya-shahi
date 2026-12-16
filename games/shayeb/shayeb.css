@@ -1,0 +1,57 @@
+/* الشايب */
+.sh { width: 100%; display: grid; gap: 18px; justify-items: center; }
+.sh-seats { gap: 12px 18px; }
+.sh-seat { width: 80px; }
+.sh-seat .pface { --s: 54px; }
+.sh-n { font-size: 0.75rem; color: var(--wool-dim); }
+.sh-safe { font-size: 0.72rem; background: var(--mint); color: var(--ink); padding: 0 8px; border-radius: 99px; }
+.sh-seat.safe { opacity: 0.6; }
+.sh-seat.target .pface { box-shadow: 0 0 0 3px var(--danger), 0 0 16px rgba(224, 71, 60, 0.6); }
+.sh-old { font-size: 0.7rem; }
+
+.sh-mid { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; width: min(100%, 860px); min-height: 230px; }
+@media (max-width: 640px) { .sh-mid { grid-template-columns: 1fr; } .sh-pile { justify-self: center; } }
+.sh-center { display: grid; justify-items: center; gap: 8px; }
+.sh-call { font-size: clamp(1.5rem, 5vw, 2.2rem); animation: pt-pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
+
+.sh-fan { direction: ltr; position: relative; height: 130px; width: min(100%, 420px); display: flex; justify-content: center; align-items: flex-end; }
+.sh-fan .pc { --w: 62px; margin-inline: var(--m, -18px); transform: rotate(var(--r)) translateY(calc(var(--r) * var(--r) * 0.06px)); transform-origin: 50% 120%; transition: transform 0.2s cubic-bezier(.3, 1.5, .5, 1), box-shadow 0.2s; }
+.sh-fan.big { height: 170px; width: min(100%, 620px); }
+.sh-fan.big .pc { --w: 84px; }
+.sh-fan.pick .pc:hover, .sh-fan.pick .pc:focus-visible { transform: rotate(var(--r)) translateY(-26px) scale(1.06); box-shadow: 0 0 0 2px var(--tea), 0 0 24px rgba(232, 155, 42, 0.7); z-index: 5; outline: none; }
+.sh-fan .pc.hov { transform: rotate(var(--r)) translateY(-18px); box-shadow: 0 0 0 2px var(--tea), 0 0 18px rgba(232, 155, 42, 0.6); }
+.sh-fan.deal .pc { animation: sh-deal 0.4s calc(var(--i) * 30ms) cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes sh-deal { from { opacity: 0; translate: 0 -40px; } }
+
+.sh-pile { display: grid; justify-items: center; gap: 6px; color: var(--wool-dim); font-size: 0.82rem; font-weight: 700; }
+.sh-pair-cards { display: flex; }
+.sh-pair-cards .pc { --w: 46px; }
+.sh-pair-cards .pc + .pc { margin-inline-start: -26px; rotate: 10deg; }
+
+.sh-me { display: grid; justify-items: center; gap: 10px; width: 100%; padding-top: 10px; }
+.sh-hand { direction: ltr; display: flex; justify-content: center; align-items: flex-end; height: 150px; width: min(100%, 720px); }
+.sh-hand .pc { --w: 76px; margin-inline: var(--m, -16px); transform: rotate(var(--r)); transform-origin: 50% 130%; transition: transform 0.25s; }
+.sh-hand .pc.fresh { animation: sh-fresh 0.9s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes sh-fresh { from { transform: translateY(-160px) rotate(0) scale(1.3); } }
+.sh-hand.targeted .pc.hov { transform: rotate(var(--r)) translateY(-16px); box-shadow: 0 0 0 3px var(--danger), 0 0 22px rgba(224, 71, 60, 0.7); }
+.sh-hand.targeted::before { content: "👆"; position: absolute; font-size: 1.6rem; }
+.sh-mine-n { color: var(--wool-dim); font-weight: 700; }
+.sh-shuf { min-height: 40px; padding: 4px 16px; }
+
+/* الورقة اللي انسحبت تطير في النص */
+.sh-fly { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 55; }
+.sh-fly-card { --w: 120px; animation: sh-flip 1.4s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes sh-flip {
+  0% { transform: translateY(-40vh) rotate(-20deg) scale(0.6); opacity: 0; }
+  25% { transform: none; opacity: 1; }
+  75% { transform: none; opacity: 1; }
+  100% { transform: translateY(30vh) scale(0.5); opacity: 0; }
+}
+.sh-pair { position: absolute; top: 58%; font-family: var(--font-display); font-size: 2rem; color: var(--gold); text-shadow: 0 3px 0 #4A1616, 0 0 20px rgba(232, 176, 74, 0.7); animation: pt-pop 0.5s 0.35s cubic-bezier(.3, 1.6, .5, 1) both; }
+
+.sh-over { gap: 14px; max-width: 520px; margin: 0 auto; }
+.sh-reveal { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.sh-king { --w: 130px; animation: sh-king 1.2s cubic-bezier(.2, 1.3, .4, 1) both; box-shadow: 0 0 0 2px var(--gold), 0 0 40px rgba(232, 176, 74, 0.6); }
+@keyframes sh-king { from { transform: rotateY(180deg) scale(0.4); opacity: 0; } }
+.sh-lface { --s: 70px; margin-top: -30px; }
+.pc.sm { --w: 46px; }

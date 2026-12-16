@@ -36,6 +36,7 @@ const html = `<!doctype html>
   <script src="../../core/base.js?v=${V}"></script>
   <script src="../../core/net.js?v=${V}"></script>
   <script src="../../core/party.js?v=${V}"></script>
+  <script src="../../core/cards.js?v=${V}"></script>
 ${files.map((f) => `  <script src="${f}?v=${V}"></script>`).join('\n')}
 </body>
 </html>
