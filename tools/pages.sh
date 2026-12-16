@@ -11,4 +11,5 @@ node tools/page.js mawja "على الموجة" game.js ui.js
 node tools/page.js kalima "كلمة وحدة" ../../assets/words.js game.js ui.js
 node tools/page.js jamaa "مع الجماعة" game.js ui.js
 node tools/page.js qaddir "قدّرها" game.js ui.js
+node tools/page.js silsal "السلسال" game.js ui.js
 true
