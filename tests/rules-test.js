@@ -8,7 +8,9 @@ let passed = 0;
 const cases = [];
 function test(name, fn) { cases.push([name, fn]); }
 
-function settle(g) { let n = 0; while (['showdown', 'between'].includes(g.phase) && n++ < 10) { g.clearTimer(); g.onTimeout(); } }
+// التكذيب القديم = المدّعي يصمل والمكذّب يكشف (هذا اللي يصير لو ما أحد ردّ)
+function settle(g) { let n = 0; while (['duel', 'showdown', 'between'].includes(g.phase) && n++ < 10) { g.clearTimer(); g.onTimeout(); } }
+function raw(g, pid, m) { const e = g.apply(pid, m); assert.strictEqual(e, null, `${pid} ${JSON.stringify(m)} => ${e}`); }
 function ok(g, pid, m) { const e = g.apply(pid, m); assert.strictEqual(e, null, `${pid} ${JSON.stringify(m)} => ${e}`); settle(g); }
 function bad(g, pid, m) { const e = g.apply(pid, m); assert.notStrictEqual(e, null, `المفروض يرفض: ${pid} ${JSON.stringify(m)}`); }
 function hand(g, pid, a, b) { g.player(pid).cards = [{ ch: a, out: false }, { ch: b, out: false }]; }
@@ -293,6 +295,12 @@ test('١٠٠٠ جولة عشوائية بكل الأعداد (٢–٨) والو�
       assert.ok(g.players.every((p) => p.coins >= 0));
       const ph = g.phase;
       if (ph === 'showdown' || ph === 'between') { g.clearTimer(); g.onTimeout(); continue; }
+      if (ph === 'duel') {
+        const d = g.duel;
+        if (d.step === 'insist') raw(g, d.claimant, { op: 'insist', yes: Math.random() < 0.6 });
+        else raw(g, d.challenger, { op: 'recheck', reveal: Math.random() < 0.6 });
+        continue;
+      }
       if (ph === 'pick') { const p = g.players.find((x) => !g.picks[x.id]); ok(g, p.id, { op: 'pick', ch: pick(Object.keys(globalThis.Wajhain.CHARS)) }); continue; }
       if (ph === 'action') {
         const p = g.cur(); const others = g.players.filter((x) => x !== p && x.cards.some((c) => !c.out));
@@ -306,7 +314,7 @@ test('١٠٠٠ جولة عشوائية بكل الأعداد (٢–٨) والو�
         const waiting = g.react.eligible.filter((id) => !g.react.passed.includes(id));
         const who = pick(waiting); const r = Math.random();
         if (ph === 'block' && r < 0.4) ok(g, who, { op: 'block', ch: pick(ACTIONS[g.ctx.type].blockers) });
-        else if (ph !== 'block' && r < 0.3) ok(g, who, { op: 'challenge' });
+        else if (ph !== 'block' && r < 0.3) raw(g, who, { op: 'challenge' });
         else ok(g, who, { op: 'pass' });
         continue;
       }
@@ -319,6 +327,38 @@ test('١٠٠٠ جولة عشوائية بكل الأعداد (٢–٨) والو�
     assert.ok(g.winner);
     g.clearTimer();
   }
+});
+
+/* ---------- الصملة ---------- */
+test('الصملة: المكذَّب ينسحب = حركته تبطل، ما يخسر كرت، ويدفع دينار', () => {
+  const g = game(3); hand(g, 'p0', 'guard', 'guard'); g.player('p0').coins = 2; g.player('p1').coins = 2;
+  raw(g, 'p0', { op: 'action', type: 'tax' }); raw(g, 'p1', { op: 'challenge' });
+  assert.strictEqual(g.phase, 'duel'); assert.strictEqual(g.duel.step, 'insist');
+  bad(g, 'p1', { op: 'insist', yes: true });
+  ok(g, 'p0', { op: 'insist', yes: false });
+  assert.strictEqual(live(g, 'p0'), 2); assert.strictEqual(g.player('p0').coins, 1); assert.strictEqual(g.player('p1').coins, 3);
+});
+test('الصملة: انسحب من الصدّ = الحركة تمشي', () => {
+  const g = game(3); hand(g, 'p1', 'guard', 'guard'); g.player('p1').coins = 2; g.player('p0').coins = 0;
+  raw(g, 'p0', { op: 'action', type: 'steal', target: 'p1' }); passAll(g, 'p1', 'p2');
+  raw(g, 'p1', { op: 'block', ch: 'thief' }); raw(g, 'p0', { op: 'challenge' });
+  ok(g, 'p1', { op: 'insist', yes: false });
+  assert.strictEqual(g.player('p0').coins, 2); assert.strictEqual(g.player('p1').coins, 0); assert.strictEqual(live(g, 'p1'), 2);
+});
+test('الصملة: صمل والمكذّب تراجع = الحركة تمشي والمكذّب يدفع دينار', () => {
+  const g = game(3); hand(g, 'p0', 'guard', 'guard'); g.player('p0').coins = 2; g.player('p1').coins = 2;
+  raw(g, 'p0', { op: 'action', type: 'tax' }); raw(g, 'p1', { op: 'challenge' });
+  raw(g, 'p0', { op: 'insist', yes: true });
+  assert.strictEqual(g.duel.step, 'recheck');
+  ok(g, 'p1', { op: 'recheck', reveal: false });
+  assert.strictEqual(g.player('p0').coins, 2 + 1 + 3); assert.strictEqual(g.player('p1').coins, 1);
+  assert.strictEqual(live(g, 'p0'), 2); assert.strictEqual(live(g, 'p1'), 2);
+});
+test('الصملة: صمل وهو كذّاب والمكذّب كشف = يخسر كرت', () => {
+  const g = game(3); hand(g, 'p0', 'guard', 'guard');
+  raw(g, 'p0', { op: 'action', type: 'tax' }); raw(g, 'p1', { op: 'challenge' });
+  raw(g, 'p0', { op: 'insist', yes: true }); ok(g, 'p1', { op: 'recheck', reveal: true });
+  assert.strictEqual(g.phase, 'lose'); assert.strictEqual(g.loss.pid, 'p0');
 });
 
 for (const [name, fn] of cases) {

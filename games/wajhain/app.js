@@ -504,6 +504,13 @@
         if (Math.random() < bluff) return { op: 'block', ch: pickOne(blockers) };
         return { op: 'pass' };
       }
+      case 'duel': {
+        const d = v.duel;
+        if (!d) return null;
+        if (d.step === 'insist' && d.claimant === me) return { op: 'insist', yes: has(d.claim) || Math.random() < 0.35 };
+        if (d.step === 'recheck' && d.challenger === me) return { op: 'recheck', reveal: Math.random() < 0.5 + live.filter((c) => c.ch === d.claim).length * 0.2 };
+        return null;
+      }
       case 'lose': {
         if (!v.loss || v.loss.pid !== me) return null;
         const idx = self.cards.map((c, i) => i).filter((i) => !self.cards[i].out);
@@ -702,8 +709,8 @@
     const meP = v && P(v, v.me);
     if (!meP || v.phase !== 'action' || v.turn !== v.me) return;
     const type = POWER_OF[ch];
-    if (!type) return toast(`${CHARS[ch].name} ما له حركة، بس ${CHARS[ch].counter} 🛡️`);
-    if (!canDo(v, type)) return toast(type === 'snipe' ? 'الرمية تبي ٣ دنانير' : type === 'steal' ? 'محد معه دنانير تنسلب' : 'لازم تاخذ ثأرك الحين ⚔️');
+    if (!type) return toast(`${CHARS[ch].name} ما له حركة، بس ${CHARS[ch].counter}`);
+    if (!canDo(v, type)) return toast(type === 'snipe' ? 'الرمية تبي ٣ دنانير' : type === 'steal' ? 'محد معه دنانير تنسلب' : 'لازم تاخذ ثأرك الحين');
     chooseAction(type);
   }
   function canDo(v, type) {
@@ -739,28 +746,38 @@
         return { title: `دور ${nm(v, v.turn)}`, sub: 'ننتظره يختار حركته…' };
       case 'challenge': {
         const claim = CHARS[ctx.claim];
-        if (ctx.actor === me) return { title: `ادّعيت إنك ${claim.name} ${claim.icon}`, sub: 'ننتظر نشوف أحد بيكذّبك…' };
+        if (ctx.actor === me) return { title: `ادّعيت إنك ${claim.name}`, sub: 'ننتظر نشوف أحد بيكذّبك…' };
         return {
-          title: `${actor} يقول إنه ${claim.name} ${claim.icon}`,
+          title: `${actor} يقول إنه ${claim.name}`,
           sub: `${A.name}${target ? ' على ' + (ctx.target === me ? 'ك' : target) : ''}. تصدّقه؟`,
           tone: eligible ? 'ask' : '',
         };
       }
       case 'block': {
         if (eligible) {
-          const t = { aid: `${actor} يبي العطيّة 🤲`, steal: `${actor} بيسلبك! 🗡️`, snipe: `${actor} بيرميك! 🏹` }[ctx.type];
+          const t = { aid: `${actor} يبي العطيّة`, steal: `${actor} بيسلبك!`, snipe: `${actor} بيرميك!` }[ctx.type];
           return { title: t, sub: 'تصدّه ولا تخليه يمشي؟', tone: 'ask' };
         }
-        if (ctx.actor === me) return { title: `${A.name} ${A.icon}`, sub: 'ننتظر نشوف أحد بيصدّك…' };
+        if (ctx.actor === me) return { title: A.name, sub: 'ننتظر نشوف أحد بيصدّك…' };
         return { title: `${actor}: ${A.name}${target ? ' على ' + target : ''}`, sub: 'ننتظر أحد يصدّ…' };
       }
       case 'blockChallenge': {
         const bc = CHARS[ctx.blockClaim];
-        if (ctx.blocker === me) return { title: `صدّيت بـ${bc.name} ${bc.icon}`, sub: 'ننتظر نشوف أحد بيكذّبك…' };
-        return { title: `${nm(v, ctx.blocker)} يصدّ بـ${bc.name} ${bc.icon}`, sub: 'تصدّقه؟', tone: eligible ? 'ask' : '' };
+        if (ctx.blocker === me) return { title: `صدّيت بـ${bc.name}`, sub: 'ننتظر نشوف أحد بيكذّبك…' };
+        return { title: `${nm(v, ctx.blocker)} يصدّ بـ${bc.name}`, sub: 'تصدّقه؟', tone: eligible ? 'ask' : '' };
+      }
+      case 'duel': {
+        const d = v.duel;
+        const claim = CHARS[d.claim].name;
+        if (d.step === 'insist') {
+          if (d.claimant === me) return { title: 'كذّبوك! تصمل ولا تنسحب؟', sub: `${nm(v, d.challenger)} يقول ما معك ${claim}`, tone: 'ask' };
+          return { title: `${nm(v, d.challenger)}: «${nm(v, d.claimant)} كذّاب!»`, sub: `ننتظر ${nm(v, d.claimant)} يصمل إن معه ${claim} ولا ينسحب…` };
+        }
+        if (d.challenger === me) return { title: `${nm(v, d.claimant)} صمل!`, sub: `يحلف إن معه ${claim}. تكشف ولا تتراجع؟`, tone: 'ask' };
+        return { title: `${nm(v, d.claimant)} صمل!`, sub: `ننتظر ${nm(v, d.challenger)} يكشف الورق ولا يتراجع…`, tone: d.claimant === me ? 'mine' : '' };
       }
       case 'lose':
-        if (v.loss.pid === me) return { title: 'اختر كرت تكشفه 💔', sub: 'اضغط على واحد من كروتك تحت', tone: 'danger' };
+        if (v.loss.pid === me) return { title: 'اختر كرت تكشفه', sub: 'اضغط على واحد من كروتك تحت', tone: 'danger' };
         return { title: `${nm(v, v.loss.pid)} يختار كرت يكشفه`, sub: 'لحظة…' };
       case 'swap':
         if (v.swap.pid === me) return { title: 'اختر الكروت اللي تبقيها', sub: 'الباقي يرجع للكومة', tone: 'mine' };
@@ -771,12 +788,12 @@
       }
       case 'between': {
         const last = v.log[v.log.length - 1];
-        return { title: last ? last.text : '', sub: v.turn === me ? 'الدور الجاي: دورك 👀' : `الدور الجاي: ${nm(v, v.turn)}` };
+        return { title: last ? last.text : '', sub: v.turn === me ? 'الدور الجاي: دورك' : `الدور الجاي: ${nm(v, v.turn)}` };
       }
       case 'over':
         return v.winner === me
-          ? { title: 'كسبت الجولة! 👑', sub: 'الشلة كلها تحت أمرك', tone: 'mine' }
-          : { title: `${nm(v, v.winner)} كسب الجولة 👑`, sub: 'الجولة خلصت' };
+          ? { title: 'كسبت الجولة!', sub: 'الشلة كلها تحت أمرك', tone: 'mine' }
+          : { title: `${nm(v, v.winner)} كسب الجولة`, sub: 'الجولة خلصت' };
     }
     return { title: '', sub: '' };
   }
@@ -810,8 +827,8 @@
       let badge = null;
       if (v.react && v.react.eligible.includes(p.id)) {
         badge = v.react.passed.includes(p.id)
-          ? h('span', { class: 'seat-badge ok', text: '✋ عدّاها' })
-          : h('span', { class: 'seat-badge wait', text: '🤔' });
+          ? h('span', { class: 'seat-badge ok', text: 'صدّقه' })
+          : h('span', { class: 'seat-badge wait', text: '…' });
       }
       return h('div', { class: cls.join(' '), 'data-pid': p.id },
         h('div', { class: 'seat-cards' }, p.cards.map((c, i) => miniCard(c, fresh(p.id, i), dealNow ? si * 2 + i : -1))),
@@ -836,13 +853,12 @@
 
     const newLogs = v.log.filter((l) => l.id > S.seenLog);
     $('#ticker').replaceChildren(...v.log.slice(-1).map((l) => h('li', { class: 'k-' + l.kind, text: l.text })));
-    renderLog(v);
 
     // الردود
     renderReact(v);
 
     // أنا
-    $('#me-name').textContent = meP ? meP.name + (meP.alive ? '' : ' (طحت 💀)') : '';
+    $('#me-name').textContent = meP ? meP.name + (meP.alive ? '' : ' (طحت)') : '';
     const mc = $('#me-coins');
     mc.textContent = meP ? ar(meP.coins) : '';
     if (prev && meP && P(prev, me) && P(prev, me).coins !== meP.coins) { mc.classList.remove('bump'); void mc.offsetWidth; mc.classList.add('bump'); }
@@ -894,13 +910,6 @@
     }
   }
 
-  function renderLog(v) {
-    const log = $('#log');
-    log.replaceChildren(...v.log.map((l) => h('li', { class: 'k-' + l.kind, text: l.text })));
-    log.scrollTop = log.scrollHeight;
-  }
-
-  const reactKey = (v) => v.ctx ? [v.round, v.phase, v.ctx.actor, v.ctx.type, v.ctx.blocker, v.log.length ? v.log[v.log.length - 1].id : 0].join('|') : '';
 
   function renderReact(v) {
     const box = $('#react');
@@ -909,22 +918,13 @@
     const kids = [];
     if (r && r.eligible.includes(me)) {
       if (r.passed.includes(me)) {
-        kids.push(h('p', { class: 'react-note', text: 'عدّيتها ✋ ننتظر الباقين…' }));
+        kids.push(h('p', { class: 'react-note', text: 'صدّقته، ننتظر الباقين…' }));
       } else if (v.phase === 'challenge' || v.phase === 'blockChallenge') {
         const claimant = v.phase === 'challenge' ? v.ctx.actor : v.ctx.blocker;
         const claim = CHARS[v.phase === 'challenge' ? v.ctx.claim : v.ctx.blockClaim];
-        const key = reactKey(v);
-        if (S.confirmKey === key) {
-          // خطوة التأكيد: الغلطة هنا تكلّفك كرت
-          kids.push(
-            h('p', { class: 'confirm-q', text: `متأكد إن ${nm(v, claimant)} ما معه ${claim.name}؟ إذا طلع صادق، أنت اللي تخسر كرت.` }),
-            h('button', { class: 'btn btn-danger react-btn', type: 'button', 'data-key': 'challenge', onclick: () => { S.confirmKey = null; act({ op: 'challenge' }); } }, 'إيه، كذّاب 🤥', h('kbd', { text: 'C' })),
-            h('button', { class: 'btn btn-ghost react-btn', type: 'button', 'data-key': 'cancel', onclick: () => { S.confirmKey = null; renderReact(S.view); } }, 'تراجعت', h('kbd', { text: 'Esc' })));
-        } else {
-          kids.push(
-            h('button', { class: 'btn btn-danger react-btn', type: 'button', 'data-key': 'challenge', onclick: () => { S.confirmKey = key; act({ op: 'hold' }); renderReact(S.view); } }, 'كذّاب! 🤥', h('kbd', { text: 'C' })),
-            h('button', { class: 'btn btn-ghost react-btn', type: 'button', 'data-key': 'pass', onclick: () => act({ op: 'pass' }) }, 'أصدّقه', h('kbd', { text: 'P' })));
-        }
+        kids.push(
+          h('button', { class: 'btn btn-danger react-btn', type: 'button', 'data-key': 'challenge', onclick: () => act({ op: 'challenge' }) }, 'كذّاب!', h('kbd', { text: 'C' })),
+          h('button', { class: 'btn btn-ghost react-btn', type: 'button', 'data-key': 'pass', onclick: () => act({ op: 'pass' }) }, 'أصدّقه', h('kbd', { text: 'P' })));
       } else if (v.phase === 'block') {
         const A = ACTIONS[v.ctx.type];
         const mine = myLive(v);
@@ -932,11 +932,30 @@
           const c = CHARS[ch];
           const has = mine.includes(ch);
           kids.push(h('button', { class: 'btn btn-mint react-btn block-btn' + (has ? ' is-true' : ' is-bluff'), type: 'button', 'data-key': i === 0 ? 'block' : 'block2', onclick: () => act({ op: 'block', ch }) },
-            h('span', { text: `أصدّ بـ${c.name} ${c.icon}` }),
-            h('span', { class: 'truth-tag', text: has ? '✓ معك' : '🎭 كذبة' }),
+            h('span', { text: `أصدّ بـ${c.name}` }),
+            h('span', { class: 'truth-tag', text: has ? 'معك' : 'كذبة' }),
             h('kbd', { text: i === 0 ? 'B' : 'N' })));
         });
         kids.push(h('button', { class: 'btn btn-ghost react-btn', type: 'button', 'data-key': 'pass', onclick: () => act({ op: 'pass' }) }, 'خلّه يمشي', h('kbd', { text: 'P' })));
+      }
+    }
+    // الصملة
+    const d = v.duel;
+    if (v.phase === 'duel' && d) {
+      const claim = CHARS[d.claim].name;
+      if (d.step === 'insist' && d.claimant === me) {
+        const has = myLive(v).includes(d.claim);
+        kids.push(
+          h('button', { class: 'btn btn-tea react-btn duel-btn', type: 'button', 'data-key': 'challenge', onclick: () => act({ op: 'insist', yes: true }) },
+            h('span', { text: `أصمل، معي ${claim}` }), h('span', { class: 'truth-tag', text: has ? 'معك' : 'كذبة' })),
+          h('button', { class: 'btn btn-ghost react-btn duel-btn', type: 'button', 'data-key': 'pass', onclick: () => act({ op: 'insist', yes: false }) },
+            h('span', { text: 'أنسحب' }), h('small', { text: 'تبطل حركتك وتدفع له دينار' })));
+      } else if (d.step === 'recheck' && d.challenger === me) {
+        kids.push(
+          h('button', { class: 'btn btn-danger react-btn duel-btn', type: 'button', 'data-key': 'challenge', onclick: () => act({ op: 'recheck', reveal: true }) },
+            h('span', { text: 'اكشف الورق' }), h('small', { text: 'اللي يطلع غلطان يخسر كرت' })),
+          h('button', { class: 'btn btn-ghost react-btn duel-btn', type: 'button', 'data-key': 'pass', onclick: () => act({ op: 'recheck', reveal: false }) },
+            h('span', { text: 'أتراجع' }), h('small', { text: 'تدفع له دينار وحركته تمشي' })));
       }
     }
     box.replaceChildren(...kids);
@@ -968,7 +987,7 @@
       class: 'act act-claim', type: 'button', disabled: !myTurn || forced, 'data-key': '4', onclick: openClaimSheet,
     }, h('span', { class: 'act-icon', text: '🎭' }), h('span', { class: 'act-name', text: 'ادّعِ' }), h('span', { class: 'act-desc', text: 'صادق أو دجّال' })));
     box.replaceChildren(...btns);
-    hint.textContent = myTurn ? (forced ? 'معك ١٠ دنانير: لازم تاخذ ثأرك ⚔️' : 'اضغط كرتك تستخدمه، أو ادّعِ شخصية ما هي معك 😏') : '';
+    hint.textContent = myTurn ? (forced ? 'معك ١٠ دنانير: لازم تاخذ ثأرك' : 'اضغط كرتك تستخدمه، أو ادّعِ شخصية ما هي معك') : '';
   }
 
   // ادّعِ: الشخصيات الأربع اللي لها حركة، وتعرف وش معك ووش دجل
@@ -982,7 +1001,7 @@
       return h('button', { class: 'claim-opt' + (has ? ' is-true' : ' is-bluff'), type: 'button', disabled: !ok, 'data-key': String(i + 1),
         onclick: () => { closeSheet(); chooseAction(type); } },
         bigLike(A.claim),
-        h('span', { class: 'claim-tag', text: has ? '✓ معك' : '🎭 دجل' }));
+        h('span', { class: 'claim-tag', text: has ? ' معك' : ' دجل' }));
     }));
     openSheet('claim', 'وش تدّعي؟', [grid, h('button', { class: 'btn btn-ghost sheet-cancel', type: 'button', onclick: closeSheet }, 'إلغاء')], true);
   }
@@ -1186,8 +1205,8 @@
     const ch = CHARS[s.claim];
     const question = s.claimant === me ? `معك ${ch.name}؟` : `معه ${ch.name}؟`;
     let verdict;
-    if (s.honest) verdict = s.claimant === me ? 'طلعت صادق 😇' : s.challenger === me ? 'غلطت! بتخسر كرت 😬' : 'طلع صادق 😇';
-    else verdict = s.claimant === me ? 'انكشفت! 🤥' : s.challenger === me ? 'صدت الكذّاب! 🔍' : 'انكشف! كذّاب 🤥';
+    if (s.honest) verdict = s.claimant === me ? 'طلعت صادق' : s.challenger === me ? 'غلطت! بتخسر كرت' : 'طلع صادق';
+    else verdict = s.claimant === me ? 'انكشفت!' : s.challenger === me ? 'صدت الكذّاب!' : 'انكشف! كذّاب';
 
     box.replaceChildren(
       h('div', { class: 'sd-stage' },
@@ -1195,7 +1214,7 @@
           s.challenger === me ? `أنت قلت لـ${nm(v, s.claimant)}:`
           : s.claimant === me ? `${nm(v, s.challenger)} قال لك:`
           : `${nm(v, s.challenger)} قال لـ${nm(v, s.claimant)}:` }),
-        h('div', { class: 'sd-shout', text: 'كذّاب! 🤥' }),
+        h('div', { class: 'sd-shout', text: 'كذّاب!' }),
         h('div', { class: 'sd-q', text: question }),
         h('div', { class: 'sd-card' },
           h('div', { class: 'sd-inner' },
@@ -1314,7 +1333,9 @@
       h('h3', { text: 'الكذب والتكذيب' }),
       h('ul', { class: 'rules-list' },
         h('li', { text: 'تقدر تدّعي أي شخصية حتى لو ما هي معك.' }),
-        h('li', { text: 'أي أحد يقدر يقول «كذّاب!». إذا طلع المدّعي كذاب، يكشف كرت وتبطل حركته.' }),
+        h('li', { text: 'أي أحد يقدر يقول «كذّاب!». بعدها تجي الصملة: المدّعي يصمل إن معه الكرت، ولا ينسحب (تبطل حركته ويدفع دينار للي كذّبه، وما يخسر كرت).' }),
+        h('li', { text: 'إذا صمل، اللي كذّبه يقرر: يكشف الورق، ولا يتراجع (يدفع دينار للي صمل وحركته تمشي). يعني تقدر تصمل وأنت كذّاب وتخوّفه.' }),
+        h('li', { text: 'إذا انكشف الورق وطلع المدّعي كذاب، يكشف كرت وتبطل حركته.' }),
         h('li', { text: 'وإذا طلع صادق، اللي كذّبه يكشف كرت، والصادق يبدّل كرته اللي بيّنها بكرت جديد من الكومة.' }),
         h('li', { text: 'الصدّ نفسه ادّعاء، يعني تقدرون تكذّبون اللي صدّ.' }),
         h('li', { text: 'العطيّة: دينارين من بيت المال. أي أحد يقدر يردّها لو قال إنه الشيخ.' }),
@@ -1421,8 +1442,6 @@
       syncSoundBtn();
     });
 
-    $('#btn-log').addEventListener('click', () => document.body.classList.toggle('log-open'));
-    $('.log-close').addEventListener('click', () => document.body.classList.remove('log-open'));
 
     document.querySelectorAll('[data-open="rules"]').forEach((b) => b.addEventListener('click', openRules));
     $('#rules [data-close]').addEventListener('click', closeRules);
@@ -1435,10 +1454,8 @@
     document.addEventListener('keydown', (e) => {
       if (e.target.matches('input, textarea')) return;
       if (e.key === 'Escape') {
-        if (S.confirmKey) { S.confirmKey = null; return renderReact(S.view); }
         if (!$('#rules').hidden) return closeRules();
         if (!$('#sheet').hidden && $('#sheet').dataset.dismissable) return closeSheet();
-        document.body.classList.remove('log-open');
         return;
       }
       if (document.body.dataset.screen !== 'table' || e.ctrlKey || e.metaKey || e.altKey) return;

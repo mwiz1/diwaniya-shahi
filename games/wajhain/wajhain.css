@@ -409,23 +409,7 @@ body.log-open .log-panel {
 body.log-open .log { flex: 1; }
 
 @media (min-width: 1000px) {
-  .table-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; padding: 0 16px; }
   .table-main { max-width: 760px; width: 100%; padding-top: 16px; }
-  .log-panel, body.log-open .log-panel {
-    display: flex;
-    flex-direction: column;
-    position: sticky;
-    inset: auto;
-    top: 70px;
-    height: calc(100dvh - 90px);
-    margin-top: 16px;
-    background: var(--night-2);
-    border-radius: var(--r-lg);
-    padding: 14px;
-    z-index: 1;
-  }
-  .log { flex: 1; }
-  .log-toggle, .log-close { display: none; }
   .seats { gap: 18px 14px; }
   .seat { width: 124px; }
   .card.mini { width: 56px; }
@@ -880,3 +864,7 @@ body::before {
 .block-btn { flex-direction: column; gap: 2px; line-height: 1.25; }
 .truth-tag { font-size: 0.78rem; font-weight: 700; padding: 0 10px; border-radius: 99px; background: rgba(30, 10, 11, 0.25); }
 .block-btn.is-bluff { background: #7aa88f; box-shadow: 0 4px 0 #4d7a62; }
+
+/* أزرار الصملة: سطر للحركة وسطر صغير للثمن */
+.duel-btn { flex-direction: column; gap: 2px; line-height: 1.25; }
+.duel-btn small { font-size: 0.75rem; font-weight: 500; opacity: 0.85; }

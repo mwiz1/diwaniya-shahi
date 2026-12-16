@@ -11,7 +11,7 @@ function setup(n) {
   g.turn = 0; g.beginTurn();
   return g;
 }
-const settle = (g) => { let n = 0; while (['showdown', 'between'].includes(g.phase) && n++ < 10) { g.clearTimer(); g.onTimeout(); } g.clearTimer && g.timer === null; };
+const settle = (g) => { let n = 0; while (['duel', 'showdown', 'between'].includes(g.phase) && n++ < 10) { g.clearTimer(); g.onTimeout(); } g.clearTimer && g.timer === null; };
 const ok = (g, pid, m) => { const e = g.apply(pid, m); assert.strictEqual(e, null, `${pid} ${JSON.stringify(m)} -> ${e}`); settle(g); };
 const bad = (g, pid, m) => assert.notStrictEqual(g.apply(pid, m), null);
 const live = (g, id) => g.player(id).cards.filter(c => !c.out).length;
@@ -240,6 +240,10 @@ g = setup(3);
 g.player('p0').cards = [{ ch: 'thief', out: false }, { ch: 'guard', out: false }];
 g.apply('p0', { op: 'action', type: 'tax' });
 g.apply('p1', { op: 'challenge' });
+assert.strictEqual(g.phase, 'duel');
+assert.strictEqual(g.view('p2').duel.honest, undefined); // ما نكشف الصدق قبل وقته
+g.apply('p0', { op: 'insist', yes: true });
+g.apply('p1', { op: 'recheck', reveal: true });
 assert.strictEqual(g.phase, 'showdown');
 assert.strictEqual(g.view('p2').showdown.honest, false);
 assert.strictEqual(g.player('p0').cards.every(c => !c.out), true);

@@ -22,7 +22,7 @@
   };
 
   // دورك ٣٠ ثانية، التكذيب والصد ١٥. وأي حركة تمشي على طول بدون ما ننتظر الوقت يخلص.
-  const TIMES = { action: 30000, react: 15000, lose: 15000, swap: 20000, pick: 20000, offline: 3000, hold: 8000, showdown: 4200, between: 2600, minReact: 3500 };
+  const TIMES = { action: 30000, react: 15000, duel: 15000, lose: 15000, swap: 20000, pick: 20000, offline: 3000, hold: 8000, showdown: 4200, between: 2600, minReact: 3500 };
   const POINTS = { win: 3, catch: 1, bluff: 1 };
   // ألقاب الجولة: كل لقب مربوط بإحصائية، ويروح لصاحب أعلى رقم بس إذا ما فيه تعادل
   const AWARD_STATS = [['twoface', 'bluffs'], ['honest', 'truths'], ['busted', 'caught'], ['detective', 'catches']];
@@ -75,6 +75,7 @@
       this.lastReveal = null;
       this.roundStats = {};
       this.showdown = null;
+      this.duel = null;
       this.awards = [];
     }
 
@@ -159,6 +160,8 @@
           case 'pass': this.pass(pid); break;
           case 'hold': this.hold(pid); break;
           case 'challenge': this.challenge(pid); break;
+          case 'insist': this.insist(pid, !!m.yes); break;
+          case 'recheck': this.recheck(pid, !!m.reveal); break;
           case 'block': this.block(pid, m.ch); break;
           case 'lose': this.chooseLoss(pid, m.index); break;
           case 'swap': this.chooseSwap(pid, m.keep); break;
@@ -252,9 +255,9 @@
       const a = p.name;
       const tn = t ? t.name : '';
       const lines = {
-        salary: `${a} أخذ الكسب (+١) 🪙`,
-        aid: `${a} يطلب العطيّة (+٢) 🤲`,
-        stab: `${a} دفع ٧ وأخذ ثأره من ${tn}! ⚔️`,
+        salary: `${a} أخذ الكسب (+١)`,
+        aid: `${a} يطلب العطيّة (+٢)`,
+        stab: `${a} دفع ٧ وأخذ ثأره من ${tn}!`,
         tax: `${a} يقول إنه الشيخ وبياخذ الإتاوة (+٣)`,
         steal: `${a} يقول إنه الصعلوك وبيسلب ${tn}`,
         snipe: `${a} يقول إنه الرامي، ودفع ٣ عشان يرمي ${tn}`,
@@ -331,7 +334,7 @@
       else if (ph === 'block') this.execute();
       else if (ph === 'blockChallenge') {
         this.tallyUnchallenged(this.ctx.blocker, this.ctx.blockClaim);
-        this.addLog(`محد كذّب ${this.name(this.ctx.blocker)}، والحركة انصدّت 🚫`, 'block');
+        this.addLog(`محد كذّب ${this.name(this.ctx.blocker)}، والحركة انصدّت`, 'block');
         this.endTurn();
       }
     }
@@ -345,10 +348,61 @@
       const claim = stage === 'action' ? this.ctx.claim : this.ctx.blockClaim;
       this.ctx.challenger = pid;
       this.react = null;
-      this.addLog(`${this.name(pid)} قال لـ${this.name(claimantId)}: كذّاب! 🤥`, 'challenge', 'liar');
-      // لحظة الكشف: الكل يشوف الكرت ينقلب قبل ما أحد يخسر
-      const c = this.player(claimantId);
-      this.showdown = { claimant: claimantId, challenger: pid, claim, stage, honest: c.cards.some((k) => !k.out && k.ch === claim) };
+      this.addLog(`${this.name(pid)} قال لـ${this.name(claimantId)}: كذّاب!`, 'challenge', 'liar');
+      // الصملة: المدّعي يصمل ولا ينسحب، وبعدين المكذّب يكشف ولا يتراجع
+      this.duel = { claimant: claimantId, challenger: pid, claim, stage, step: 'insist' };
+      this.phase = 'duel';
+      this.armTimer(this.player(claimantId).connected ? TIMES.duel : TIMES.offline);
+    }
+
+    // المدّعي: يصمل (متأكد إن معه الكرت) ولا ينسحب ويدفع دينار
+    insist(pid, yes) {
+      const d = this.duel;
+      if (this.phase !== 'duel' || !d || d.step !== 'insist' || d.claimant !== pid) throw fail('مو دورك تقرر');
+      this.clearTimer();
+      const c = this.player(d.claimant);
+      const ch = this.player(d.challenger);
+      if (!yes) {
+        const paid = Math.min(1, c.coins);
+        c.coins -= paid; ch.coins += paid;
+        this.addLog(`${c.name} انسحب: ما معه ${CHARS[d.claim].name}${paid ? `، ودفع دينار لـ${ch.name}` : ''}`, 'lie', 'busted');
+        this.stat(c.id, 'caught');
+        this.stat(ch.id, 'catches', POINTS.catch);
+        this.duel = null;
+        if (this.checkWin()) return;
+        // انسحب من الحركة: تبطل. انسحب من الصدّ: الحركة تمشي
+        return d.stage === 'action' ? this.endTurn() : this.execute();
+      }
+      this.addLog(`${c.name} صمل: «معي ${CHARS[d.claim].name}!»`, 'block', 'block');
+      d.step = 'recheck';
+      this.armTimer(ch.connected ? TIMES.duel : TIMES.offline);
+    }
+
+    // المكذّب بعد ما صمل خصمه: يكشف ورقه ولا يتراجع ويدفع دينار
+    recheck(pid, reveal) {
+      const d = this.duel;
+      if (this.phase !== 'duel' || !d || d.step !== 'recheck' || d.challenger !== pid) throw fail('مو دورك تقرر');
+      this.clearTimer();
+      const c = this.player(d.claimant);
+      if (reveal) return this.startShowdown();
+      const ch = this.player(d.challenger);
+      const paid = Math.min(1, ch.coins);
+      ch.coins -= paid; c.coins += paid;
+      this.addLog(`${ch.name} تراجع عن التكذيب${paid ? ` ودفع دينار لـ${c.name}` : ''}`, 'truth', 'coins');
+      this.duel = null;
+      this.ctx.challenger = null;
+      this.tallyUnchallenged(c.id, d.claim);
+      if (d.stage === 'action') return this.afterClaimOK();
+      this.addLog(`الصدّ ثبت، والحركة ما مشت`, 'block');
+      return this.endTurn();
+    }
+
+    // لحظة الكشف: الكل يشوف الكرت ينقلب قبل ما أحد يخسر
+    startShowdown() {
+      const d = this.duel;
+      this.duel = null;
+      const c = this.player(d.claimant);
+      this.showdown = { claimant: d.claimant, challenger: d.challenger, claim: d.claim, stage: d.stage, honest: c.cards.some((k) => !k.out && k.ch === d.claim) };
       this.phase = 'showdown';
       this.armTimer(TIMES.showdown);
     }
@@ -363,7 +417,7 @@
       const c = this.player(claimantId);
       const idx = c.cards.findIndex((k) => !k.out && k.ch === claim);
       if (idx >= 0) {
-        this.addLog(`${c.name} طلع صادق، معه ${CHARS[claim].name} ${CHARS[claim].icon}`, 'truth');
+        this.addLog(`${c.name} طلع صادق، معه ${CHARS[claim].name}`, 'truth');
         this.lastReveal = { pid: c.id, ch: claim, seq: this.logSeq };
         this.stat(c.id, 'truths');
         this.deck.push(claim);
@@ -387,7 +441,7 @@
       this.ctx.blocker = pid;
       this.ctx.blockClaim = ch;
       this.react = null;
-      this.addLog(`${this.name(pid)} يقول إنه ${CHARS[ch].name} ويصدّ! ✋`, 'block', 'ch-' + ch);
+      this.addLog(`${this.name(pid)} يقول إنه ${CHARS[ch].name} ويصدّ!`, 'block', 'ch-' + ch);
       this.openReact('blockChallenge', this.aliveIds().filter((id) => id !== pid));
     }
 
@@ -426,7 +480,7 @@
         shuffle(this.deck);
       }
       this.addLog(`${p.name} خسر ${ch.name} ${ch.icon}${back ? ' (رجع للكومة)' : ''}`, 'loss', 'slap');
-      if (!isAlive(p)) this.addLog(`${p.name} طاح من اللعبة 💀`, 'out', 'out');
+      if (!isAlive(p)) this.addLog(`${p.name} طاح من اللعبة`, 'out', 'out');
     }
 
     cont(next) {
@@ -435,7 +489,7 @@
         case 'claimHonest': return this.afterClaimOK();
         case 'actionLie': return this.endTurn();
         case 'blockHonest':
-          this.addLog('الصدّ ثبت، والحركة ما مشت 🚫', 'block');
+          this.addLog('الصدّ ثبت، والحركة ما مشت', 'block');
           return this.endTurn();
         case 'blockLie': return this.execute();
         default: return this.endTurn();
@@ -463,13 +517,13 @@
           const amt = Math.min(2, t.coins);
           t.coins -= amt;
           a.coins += amt;
-          this.addLog(`${a.name} سلب ${amt === 2 ? 'دينارين' : 'دينار'} من ${t.name} 🗡️`, 'coin', 'steal');
+          this.addLog(`${a.name} سلب ${amt === 2 ? 'دينارين' : 'دينار'} من ${t.name}`, 'coin', 'steal');
           break;
         }
         case 'stab':
         case 'snipe':
           if (t && isAlive(t)) {
-            if (type === 'snipe') this.addLog(`الرمية أصابت ${t.name} 🏹`, 'attack', 'shot');
+            if (type === 'snipe') this.addLog(`الرمية أصابت ${t.name}`, 'attack', 'shot');
             return this.requireLoss(t.id, 'executed');
           }
           break;
@@ -504,7 +558,7 @@
       s.options.forEach((ch, i) => { if (!keep.includes(i)) this.deck.push(ch); });
       shuffle(this.deck);
       this.swap = null;
-      this.addLog(`${a.name} بدّل كروته 🃏`, 'action', 'shuffle');
+      this.addLog(`${a.name} بدّل كروته`, 'action', 'shuffle');
       this.endTurn();
     }
 
@@ -534,7 +588,7 @@
       this.ctx = null; this.react = null; this.loss = null; this.swap = null;
       this.winner = alive[0] ? alive[0].id : null;
       if (alive[0]) {
-        this.addLog(`🏆 ${alive[0].name} كسب الجولة!`, 'win', 'win');
+        this.addLog(` ${alive[0].name} كسب الجولة!`, 'win', 'win');
         this.stat(alive[0].id, 'wins', POINTS.win);
       }
       this.awards = [];
@@ -615,6 +669,11 @@
         case 'showdown':
           this.finishShowdown();
           break;
+        case 'duel':
+          // ما ردّ: المدّعي يصمل، والمكذّب يكشف
+          if (this.duel.step === 'insist') this.insist(this.duel.claimant, true);
+          else this.startShowdown();
+          break;
         case 'between':
           this.beginTurn();
           break;
@@ -643,6 +702,7 @@
         react: this.react ? { eligible: this.react.eligible.slice(), passed: this.react.passed.slice() } : null,
         loss: this.loss ? { pid: this.loss.pid } : null,
         showdown: this.showdown ? { ...this.showdown } : null,
+        duel: this.duel ? { ...this.duel } : null,
         swap: this.swap ? (this.swap.pid === me ? { pid: this.swap.pid, options: this.swap.options.slice(), keep: this.swap.keep } : { pid: this.swap.pid }) : null,
         picked: this.picks ? this.players.map((p) => p.id).filter((id) => this.picks[id]) : null,
         myPick: this.picks ? this.picks[me] || null : null,
@@ -662,7 +722,7 @@
 
     snapshot() {
       const s = {};
-      for (const k of ['players', 'hostId', 'round', 'copies', 'settings', 'phase', 'deck', 'turn', 'ctx', 'react', 'loss', 'swap', 'picks', 'winner', 'log', 'logSeq', 'lastReveal', 'showdown', 'session', 'roundStats', 'awards']) s[k] = this[k];
+      for (const k of ['players', 'hostId', 'round', 'copies', 'settings', 'phase', 'deck', 'turn', 'ctx', 'react', 'loss', 'swap', 'picks', 'winner', 'log', 'logSeq', 'lastReveal', 'showdown', 'duel', 'session', 'roundStats', 'awards']) s[k] = this[k];
       return JSON.parse(JSON.stringify(s));
     }
 
@@ -670,7 +730,7 @@
       Object.assign(this, s);
       this.players.forEach((p) => { if (p.id !== this.hostId && !p.bot) p.connected = false; });
       if (this.inGame()) {
-        const ms = { action: TIMES.action, challenge: TIMES.react, block: TIMES.react, blockChallenge: TIMES.react, lose: TIMES.lose, swap: TIMES.swap, pick: TIMES.pick, showdown: TIMES.showdown, between: TIMES.between }[this.phase];
+        const ms = { action: TIMES.action, challenge: TIMES.react, block: TIMES.react, blockChallenge: TIMES.react, lose: TIMES.lose, swap: TIMES.swap, pick: TIMES.pick, showdown: TIMES.showdown, duel: TIMES.duel, between: TIMES.between }[this.phase];
         if (ms) this.armTimer(ms);
       }
     }
