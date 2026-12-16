@@ -1,24 +1,24 @@
-/* وجهين — محرك القواعد. يشتغل عند صاحب الغرفة فقط، والباقين يستلمون نسخة مخفية. */
+/* الدجل — محرك القواعد. يشتغل عند صاحب الغرفة فقط، والباقين يستلمون نسخة مخفية. */
 (function (root) {
   'use strict';
 
   const CHARS = {
-    sheikh: { name: 'الشيخ', icon: '🧔🏻', color: '#C9962B', power: 'ضريبة: خذ ٣ ريالات', counter: 'يصدّ العيدية' },
-    thief:  { name: 'الحرامي', icon: '🦹', color: '#3F7D5C', power: 'اسرق ريالين من لاعب', counter: 'يصدّ السرقة' },
-    sniper: { name: 'القنّاص', icon: '🎯', color: '#B3322B', power: 'ادفع ٣ وطيّح كرت لاعب', counter: '' },
-    joker:  { name: 'الجوكر', icon: '🃏', color: '#6B4BA1', power: 'اسحب كرتين وبدّل كروتك', counter: 'يصدّ السرقة' },
-    guard:  { name: 'الحامية', icon: '🛡️', color: '#2F6B9A', power: '', counter: 'تصدّ القنص' },
+    sheikh: { name: 'الشيخ', icon: '🏕️', color: '#C9962B', power: 'الإتاوة: خذ ٣ دنانير', counter: 'يردّ العطيّة' },
+    thief:  { name: 'الصعلوك', icon: '🗡️', color: '#3F7D5C', power: 'اسلب دينارين من لاعب', counter: 'يردّ السلب' },
+    sniper: { name: 'الرامي', icon: '🏹', color: '#B3322B', power: 'ادفع ٣ وأسقط كرت لاعب', counter: '' },
+    joker:  { name: 'العرّاف', icon: '🔮', color: '#6B4BA1', power: 'اسحب كرتين وبدّل كروتك', counter: 'يردّ السلب' },
+    guard:  { name: 'الفارس', icon: '🛡️', color: '#2F6B9A', power: '', counter: 'يردّ الرمية' },
   };
   const CHAR_IDS = Object.keys(CHARS);
 
   const ACTIONS = {
-    salary: { name: 'الراتب', icon: '💵', desc: 'خذ ريال', cost: 0, claim: null, target: false, blockers: null },
-    aid:    { name: 'العيدية', icon: '💸', desc: 'خذ ريالين من البنك', cost: 0, claim: null, target: false, blockers: ['sheikh'] },
-    stab:   { name: 'الطعنة', icon: '🗡️', desc: 'ادفع ٧ وطيّح كرت', cost: 7, claim: null, target: true, blockers: null },
-    tax:    { name: 'الضريبة', icon: '🧔🏻', desc: 'خذ ٣ ريالات', cost: 0, claim: 'sheikh', target: false, blockers: null },
-    steal:  { name: 'السرقة', icon: '🦹', desc: 'اسرق ريالين', cost: 0, claim: 'thief', target: true, blockers: ['thief', 'joker'] },
-    snipe:  { name: 'القنص', icon: '🎯', desc: 'ادفع ٣ وطيّح كرت', cost: 3, claim: 'sniper', target: true, blockers: ['guard'] },
-    swap:   { name: 'التبديل', icon: '🃏', desc: 'بدّل كروتك', cost: 0, claim: 'joker', target: false, blockers: null },
+    salary: { name: 'الكسب', icon: '🪙', desc: 'خذ دينار', cost: 0, claim: null, target: false, blockers: null },
+    aid:    { name: 'العطيّة', icon: '🤲', desc: 'خذ دينارين', cost: 0, claim: null, target: false, blockers: ['sheikh'] },
+    stab:   { name: 'الثأر', icon: '⚔️', desc: 'ادفع ٧ وأسقط كرت', cost: 7, claim: null, target: true, blockers: null },
+    tax:    { name: 'الإتاوة', icon: '🏕️', desc: 'خذ ٣ دنانير', cost: 0, claim: 'sheikh', target: false, blockers: null },
+    steal:  { name: 'السلب', icon: '🗡️', desc: 'اسلب دينارين', cost: 0, claim: 'thief', target: true, blockers: ['thief', 'joker'] },
+    snipe:  { name: 'الرمية', icon: '🏹', desc: 'ادفع ٣ وأسقط كرت', cost: 3, claim: 'sniper', target: true, blockers: ['guard'] },
+    swap:   { name: 'الكهانة', icon: '🔮', desc: 'بدّل كروتك', cost: 0, claim: 'joker', target: false, blockers: null },
   };
 
   // دورك ٣٠ ثانية، التكذيب والصد ١٥. وأي حركة تمشي على طول بدون ما ننتظر الوقت يخلص.
@@ -198,7 +198,7 @@
         this.armTimer(TIMES.pick);
       } else {
         this.players.forEach((p) => { p.cards = [{ ch: this.draw(), out: false }, { ch: this.draw(), out: false }]; });
-        this.addLog('بدأت الجولة! كل واحد معه ريالين وكرتين', 'sys', 'shuffle');
+        this.addLog('بدأت الجولة! كل واحد معه دينارين وكرتين', 'sys', 'shuffle');
         this.beginTurn();
       }
     }
@@ -243,13 +243,13 @@
       if (p.id !== pid) throw fail('مو دورك');
       const A = ACTIONS[type];
       if (!A) throw fail('حركة غير معروفة');
-      if (p.coins >= MUST_STAB && type !== 'stab') throw fail('معك ١٠ ريالات أو أكثر، لازم تطعن');
-      if (p.coins < A.cost) throw fail('ما معك ريالات كفاية');
+      if (p.coins >= MUST_STAB && type !== 'stab') throw fail('معك ١٠ دنانير أو أكثر، لازم تاخذ ثأرك');
+      if (p.coins < A.cost) throw fail('ما معك دنانير كفاية');
       let t = null;
       if (A.target) {
         t = this.player(targetId);
         if (!t || t.id === pid || !isAlive(t)) throw fail('اختر لاعب ثاني');
-        if (type === 'steal' && t.coins === 0) throw fail('هذا ما معه ولا ريال');
+        if (type === 'steal' && t.coins === 0) throw fail('هذا ما معه ولا دينار');
       }
       p.coins -= A.cost;
       this.lastReveal = null;
@@ -258,13 +258,13 @@
       const a = p.name;
       const tn = t ? t.name : '';
       const lines = {
-        salary: `${a} أخذ الراتب (+١) 💵`,
-        aid: `${a} يطلب العيدية (+٢) 💸`,
-        stab: `${a} دفع ٧ وطعن ${tn}! 🗡️`,
-        tax: `${a} يقول إنه الشيخ وبياخذ الضريبة (+٣)`,
-        steal: `${a} يقول إنه الحرامي وبيسرق ${tn}`,
-        snipe: `${a} يقول إنه القنّاص، ودفع ٣ عشان يقنص ${tn}`,
-        swap: `${a} يقول إنه الجوكر وبيبدّل كروته`,
+        salary: `${a} أخذ الكسب (+١) 🪙`,
+        aid: `${a} يطلب العطيّة (+٢) 🤲`,
+        stab: `${a} دفع ٧ وأخذ ثأره من ${tn}! ⚔️`,
+        tax: `${a} يقول إنه الشيخ وبياخذ الإتاوة (+٣)`,
+        steal: `${a} يقول إنه الصعلوك وبيسلب ${tn}`,
+        snipe: `${a} يقول إنه الرامي، ودفع ٣ عشان يرمي ${tn}`,
+        swap: `${a} يقول إنه العرّاف وبيبدّل كروته`,
       };
       this.addLog(lines[type], type === 'stab' ? 'attack' : 'action', { salary: 'coins', stab: 'stab', snipe: 'cock' }[type]);
 
@@ -462,20 +462,20 @@
       const t = this.ctx.target ? this.player(this.ctx.target) : null;
       switch (type) {
         case 'salary': a.coins += 1; break;
-        case 'aid': a.coins += 2; this.addLog(`${a.name} أخذ العيدية (+٢)`, 'coin', 'coins'); break;
-        case 'tax': a.coins += 3; this.addLog(`${a.name} أخذ الضريبة (+٣)`, 'coin', 'coins'); break;
+        case 'aid': a.coins += 2; this.addLog(`${a.name} أخذ العطيّة (+٢)`, 'coin', 'coins'); break;
+        case 'tax': a.coins += 3; this.addLog(`${a.name} أخذ الإتاوة (+٣)`, 'coin', 'coins'); break;
         case 'steal': {
           if (!isAlive(t)) break;
           const amt = Math.min(2, t.coins);
           t.coins -= amt;
           a.coins += amt;
-          this.addLog(`${a.name} سرق ${amt === 2 ? 'ريالين' : 'ريال'} من ${t.name} 🦹`, 'coin', 'steal');
+          this.addLog(`${a.name} سلب ${amt === 2 ? 'دينارين' : 'دينار'} من ${t.name} 🗡️`, 'coin', 'steal');
           break;
         }
         case 'stab':
         case 'snipe':
           if (t && isAlive(t)) {
-            if (type === 'snipe') this.addLog(`القنص أصاب ${t.name} 🎯`, 'attack', 'shot');
+            if (type === 'snipe') this.addLog(`الرمية أصابت ${t.name} 🏹`, 'attack', 'shot');
             return this.requireLoss(t.id, 'executed');
           }
           break;
@@ -493,7 +493,7 @@
     }
 
     chooseSwap(pid, keep) {
-      if (this.phase !== 'swap' || this.swap.pid !== pid) throw fail('مو وقت التبديل');
+      if (this.phase !== 'swap' || this.swap.pid !== pid) throw fail('مو وقت الكهانة');
       if (!Array.isArray(keep)) throw fail('اختر الكروت');
       const uniq = [...new Set(keep.map(Number))];
       if (uniq.length !== this.swap.keep || uniq.some((i) => !(i >= 0 && i < this.swap.options.length))) {

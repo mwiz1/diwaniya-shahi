@@ -1,4 +1,4 @@
-/* وجهين — الواجهة وربط الغرفة */
+/* الدجل — الواجهة وربط الغرفة */
 (function () {
   'use strict';
 
@@ -574,7 +574,7 @@
   function renderWait(v) {
     $('#wait-code').textContent = S.code;
     const link = inviteLink();
-    $('#btn-wa').href = 'https://wa.me/?text=' + encodeURIComponent(`تعال العب وجهين في ديوانية شاهي ☕👑\nرقم الغرفة: ${S.code}\n${link}`);
+    $('#btn-wa').href = 'https://wa.me/?text=' + encodeURIComponent(`تعال العب الدجل في ديوانية شاهي ☕👑\nرقم الغرفة: ${S.code}\n${link}`);
     $('#wait-count').textContent = `(${ar(v.players.length)} من ٨)`;
     const list = $('#wait-players');
     list.replaceChildren(
@@ -613,43 +613,57 @@
   }
 
   /* ---------- الكروت ---------- */
+  // الرسمة نفسها جاية من art.js
+  const svgEl = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+  const artOf = (ch, mini) => svgEl(window.CardArt.card(ch, CHARS[ch], { mini }));
+  const backArt = () => svgEl(window.CardArt.back());
+  // كل شخصية وحركتها: تضغط كرتك وتستخدمه على طول
+  const POWER_OF = { sheikh: 'tax', thief: 'steal', sniper: 'snipe', joker: 'swap' };
+  const CLAIMS = ['tax', 'steal', 'snipe', 'swap'];
+
   function cardFace(ch, cls, extra) {
     const c = CHARS[ch];
-    return h('div', { class: 'card face ' + (cls || ''), style: `--c:${c.color}` },
-      h('span', { class: 'card-icon', text: c.icon }),
-      h('span', { class: 'card-name', text: c.name }),
+    return h('div', { class: 'card face ' + (cls || ''), style: `--c:${c.color}`, title: c.name },
+      artOf(ch, /mini/.test(cls || '')),
       extra);
   }
 
   function miniCard(c, flip, deal) {
     const el = c.hidden
-      ? h('div', { class: 'card mini back' })
+      ? h('div', { class: 'card mini back' }, backArt())
       : cardFace(c.ch, 'mini' + (c.out ? ' out' : '') + (flip ? ' flip-in' : ''));
     if (deal >= 0) { el.classList.add('deal'); el.style.setProperty('--d', (deal * 0.07).toFixed(2) + 's'); }
     return el;
   }
 
-  // الكروت اللي طاحت تبان بالاسم تحت كل لاعب، عشان الكل يحسب وش باقي
-  function deadLine(p) {
-    const dead = p.cards.filter((c) => c.out);
-    if (!dead.length) return null;
-    return h('div', { class: 'seat-dead' }, dead.map((c) => h('span', { class: 'dead-chip', style: `--c:${CHARS[c.ch].color}`, text: `✕ ${CHARS[c.ch].name}` })));
-  }
-
   function bigCard(c, i, opts) {
     const ch = CHARS[c.ch];
-    const inner = [
-      h('span', { class: 'card-icon', text: ch.icon }),
-      h('span', { class: 'card-name', text: ch.name }),
-      ch.power && h('span', { class: 'card-line', text: ch.power }),
-      ch.counter && h('span', { class: 'card-line counter', text: ch.counter }),
-      c.out && h('span', { class: 'stamp', text: 'طاحت' }),
-    ];
+    const inner = [artOf(c.ch), c.out && h('span', { class: 'stamp', text: 'طاحت' })];
     const cls = 'card big face' + (c.out ? ' out' : '') + (opts.flip ? ' flip-in' : '') + (opts.pickable ? ' pickable' : '');
     if (opts.pickable) {
       return h('button', { class: cls, style: `--c:${ch.color}`, type: 'button', 'aria-label': `اكشف ${ch.name}`, onclick: () => act({ op: 'lose', index: i }) }, inner);
     }
-    return h('div', { class: cls, style: `--c:${ch.color}` }, inner);
+    if (c.out) return h('div', { class: cls, style: `--c:${ch.color}` }, inner);
+    // كرتك زر: تضغطه في دورك وتستخدم قوته
+    return h('button', { class: cls + ' usable', style: `--c:${ch.color}`, type: 'button', 'data-ch': c.ch, 'aria-label': ch.name, onclick: () => useCard(c.ch) }, inner);
+  }
+  function useCard(ch) {
+    const v = S.view;
+    const meP = v && P(v, v.me);
+    if (!meP || v.phase !== 'action' || v.turn !== v.me) return;
+    const type = POWER_OF[ch];
+    if (!type) return toast(`${CHARS[ch].name} ما له حركة، بس ${CHARS[ch].counter} 🛡️`);
+    if (!canDo(v, type)) return toast(type === 'snipe' ? 'الرمية تبي ٣ دنانير' : type === 'steal' ? 'محد معه دنانير تنسلب' : 'لازم تاخذ ثأرك الحين ⚔️');
+    chooseAction(type);
+  }
+  function canDo(v, type) {
+    const meP = P(v, v.me);
+    const A = ACTIONS[type];
+    if (v.phase !== 'action' || v.turn !== v.me || !meP) return false;
+    if (meP.coins < A.cost) return false;
+    if (meP.coins >= MUST_STAB && type !== 'stab') return false;
+    if (type === 'steal' && !v.players.some((p) => p.id !== v.me && p.alive && p.coins > 0)) return false;
+    return true;
   }
 
   /* ---------- الطاولة ---------- */
@@ -668,7 +682,7 @@
         if (v.turn === me) {
           return {
             title: 'دورك! اختر حركة',
-            sub: meP.coins >= MUST_STAB ? 'معك ١٠ ريالات أو أكثر، لازم تطعن 🗡️' : 'تقدر تدّعي أي شخصية، حتى لو ما معك 😏',
+            sub: '',
             tone: 'mine',
           };
         }
@@ -684,7 +698,7 @@
       }
       case 'block': {
         if (eligible) {
-          const t = { aid: `${actor} يبي العيدية 💸`, steal: `${actor} بيسرقك! 🦹`, snipe: `${actor} بيقنصك! 🎯` }[ctx.type];
+          const t = { aid: `${actor} يبي العطيّة 🤲`, steal: `${actor} بيسلبك! 🗡️`, snipe: `${actor} بيرميك! 🏹` }[ctx.type];
           return { title: t, sub: 'تصدّه ولا تخليه يمشي؟', tone: 'ask' };
         }
         if (ctx.actor === me) return { title: `${A.name} ${A.icon}`, sub: 'ننتظر نشوف أحد بيصدّك…' };
@@ -721,7 +735,6 @@
     const me = v.me;
     const meP = P(v, me);
     $('#table-code').textContent = S.code;
-    $('#deck-chip').textContent = `الكومة: ${ar(v.deck)}`;
 
     // أي كروت انكشفت توها
     const outNow = new Set();
@@ -751,12 +764,11 @@
           : h('span', { class: 'seat-badge wait', text: '🤔' });
       }
       return h('div', { class: cls.join(' '), 'data-pid': p.id },
+        h('div', { class: 'seat-cards' }, p.cards.map((c, i) => miniCard(c, fresh(p.id, i), dealNow ? si * 2 + i : -1))),
         h('div', { class: 'seat-name' },
           h('span', { text: p.name }),
           !p.connected && h('span', { class: 'off-dot', title: 'منقطع', text: '📵' })),
-        h('div', { class: 'seat-cards' }, p.cards.map((c, i) => miniCard(c, fresh(p.id, i), dealNow ? si * 2 + i : -1))),
-        h('div', { class: 'coins' + (prev && P(prev, p.id) && P(prev, p.id).coins !== p.coins ? ' bump' : '') }, ar(p.coins)),
-        deadLine(p),
+        h('div', { class: 'coins' + (prev && P(prev, p.id) && P(prev, p.id).coins !== p.coins ? ' bump' : ''), title: 'دنانير' }, ar(p.coins)),
         badge);
     }));
 
@@ -773,7 +785,7 @@
     $('#status-sub').textContent = st.sub;
 
     const newLogs = v.log.filter((l) => l.id > S.seenLog);
-    $('#ticker').replaceChildren(...v.log.slice(-2).map((l) => h('li', { class: 'k-' + l.kind, text: l.text })));
+    $('#ticker').replaceChildren(...v.log.slice(-1).map((l) => h('li', { class: 'k-' + l.kind, text: l.text })));
     renderLog(v);
 
     // الردود
@@ -884,36 +896,45 @@
   // كروتك الحية الحين (اللي ما طاحت)
   const myLive = (v) => { const p = P(v, v.me); return p ? p.cards.filter((c) => !c.out && c.ch).map((c) => c.ch) : []; };
 
+  // شريط الحركات: ثلاث حركات بدون ادّعاء، وزر «ادّعِ» للشخصيات. وكرتك نفسه تضغطه وتستخدمه.
   function renderActions(v) {
     const me = v.me;
     const meP = P(v, me);
     const box = $('#actions');
-    if (!meP || !meP.alive || v.phase === 'over') { box.replaceChildren(); box.hidden = true; return; }
+    const hint = $('#hand-hint');
+    if (!meP || !meP.alive || v.phase === 'over') { box.replaceChildren(); box.hidden = true; hint.textContent = ''; return; }
     box.hidden = false;
     const myTurn = v.phase === 'action' && v.turn === me;
     const forced = meP.coins >= MUST_STAB;
-    const others = v.players.filter((p) => p.id !== me && p.alive);
-    const mine = myLive(v);
-    const btns = Object.entries(ACTIONS).map(([type, A], i) => {
-      let ok = myTurn && meP.coins >= A.cost && (!forced || type === 'stab');
-      if (type === 'steal' && !others.some((p) => p.coins > 0)) ok = false;
-      const claim = A.claim ? CHARS[A.claim] : null;
-      const has = claim && mine.includes(A.claim);
+    const SHORT = { salary: '+١', aid: '+٢', stab: 'بـ٧ دنانير' };
+    const btns = ['salary', 'aid', 'stab'].map((type, i) => {
+      const A = ACTIONS[type];
       return h('button', {
-        class: 'act' + (claim ? ' act-claim' + (has ? ' is-true' : ' is-bluff') : '') + (forced && type === 'stab' && myTurn ? ' act-forced' : ''),
-        style: claim ? `--c:${claim.color}` : null,
-        type: 'button',
-        disabled: !ok,
-        'data-key': String(i + 1),
-        onclick: () => chooseAction(type),
-      },
-      h('span', { class: 'act-icon', text: A.icon }),
-      h('span', { class: 'act-name', text: A.name }),
-      h('span', { class: 'act-desc', text: A.desc }),
-      h('span', { class: 'act-claim-tag', text: !claim ? 'بدون ادّعاء' : has ? `✓ معك ${claim.name}` : `🎭 كذبة، ما معك ${claim.name}` }),
-      h('kbd', { text: String(i + 1) }));
+        class: 'act act-' + type + (forced && type === 'stab' && myTurn ? ' act-forced' : ''),
+        type: 'button', disabled: !canDo(v, type), 'data-key': String(i + 1), onclick: () => chooseAction(type),
+      }, h('span', { class: 'act-icon', text: A.icon }), h('span', { class: 'act-name', text: A.name }), h('span', { class: 'act-desc', text: SHORT[type] }));
     });
+    btns.push(h('button', {
+      class: 'act act-claim', type: 'button', disabled: !myTurn || forced, 'data-key': '4', onclick: openClaimSheet,
+    }, h('span', { class: 'act-icon', text: '🎭' }), h('span', { class: 'act-name', text: 'ادّعِ' }), h('span', { class: 'act-desc', text: 'صادق أو دجّال' })));
     box.replaceChildren(...btns);
+    hint.textContent = myTurn ? (forced ? 'معك ١٠ دنانير: لازم تاخذ ثأرك ⚔️' : 'اضغط كرتك تستخدمه، أو ادّعِ شخصية ما هي معك 😏') : '';
+  }
+
+  // ادّعِ: الشخصيات الأربع اللي لها حركة، وتعرف وش معك ووش دجل
+  function openClaimSheet() {
+    const v = S.view;
+    const mine = myLive(v);
+    const grid = h('div', { class: 'claim-grid' }, CLAIMS.map((type, i) => {
+      const A = ACTIONS[type];
+      const has = mine.includes(A.claim);
+      const ok = canDo(v, type);
+      return h('button', { class: 'claim-opt' + (has ? ' is-true' : ' is-bluff'), type: 'button', disabled: !ok, 'data-key': String(i + 1),
+        onclick: () => { closeSheet(); chooseAction(type); } },
+        bigLike(A.claim),
+        h('span', { class: 'claim-tag', text: has ? '✓ معك' : '🎭 دجل' }));
+    }));
+    openSheet('claim', 'وش تدّعي؟', [grid, h('button', { class: 'btn btn-ghost sheet-cancel', type: 'button', onclick: closeSheet }, 'إلغاء')], true);
   }
 
   function chooseAction(type) {
@@ -952,7 +973,7 @@
           onclick: () => { closeSheet(); act({ op: 'action', type, target: p.id }); },
         },
         h('span', { class: 'target-name', text: p.name }),
-        h('span', { class: 'target-meta', text: `${ar(live)} ${live === 1 ? 'كرت' : 'كروت'} · ${ar(p.coins)} ريال` }));
+        h('span', { class: 'target-meta', text: `${ar(live)} ${live === 1 ? 'كرت' : 'كروت'} · ${ar(p.coins)} دينار` }));
       })),
       h('button', { class: 'btn btn-ghost sheet-cancel', type: 'button', onclick: closeSheet }, 'إلغاء'),
     ];
@@ -981,17 +1002,13 @@
       return;
     }
     if (S.sheetKey === 'board') { $('#sheet-body').replaceChildren(...boardBody(v), h('button', { class: 'btn btn-ghost sheet-cancel', type: 'button', onclick: closeSheet }, 'سكّر')); return; }
-    if (S.sheetKey && S.sheetKey.startsWith('target:') && v.phase === 'action' && v.turn === me) return;
+    if (S.sheetKey && (S.sheetKey.startsWith('target:') || S.sheetKey === 'claim') && v.phase === 'action' && v.turn === me) return;
     if (S.sheetKey) closeSheet();
   }
 
   function bigLike(ch) {
     const c = CHARS[ch];
-    return h('div', { class: 'card big face', style: `--c:${c.color}` },
-      h('span', { class: 'card-icon', text: c.icon }),
-      h('span', { class: 'card-name', text: c.name }),
-      c.power && h('span', { class: 'card-line', text: c.power }),
-      c.counter && h('span', { class: 'card-line counter', text: c.counter }));
+    return h('div', { class: 'card big face', style: `--c:${c.color}` }, artOf(ch));
   }
 
   function buildSwapSheet(v, key) {
@@ -1052,7 +1069,7 @@
   /* ---------- الترتيب والألقاب ---------- */
   const cw = (n, one, two, many) => (n === 1 ? one : n === 2 ? two : `${ar(n)} ${n <= 10 ? many : one}`);
   const AWARDS = {
-    twoface: { icon: '🎭', title: 'أبو وجهين', line: (n) => `مشّت له ${cw(n, 'كذبة', 'كذبتين', 'كذبات')} بدون ما ينكشف` },
+    twoface: { icon: '🎭', title: 'الدجّال', line: (n) => `مشّت له ${cw(n, 'كذبة', 'كذبتين', 'كذبات')} بدون ما ينكشف` },
     honest: { icon: '😇', title: 'الصادق الأمين', line: (n) => `صدق ${cw(n, 'مرة', 'مرتين', 'مرات')}` },
     busted: { icon: '🚨', title: 'المقفوط', line: (n) => `انكشف كذبه ${cw(n, 'مرة', 'مرتين', 'مرات')}` },
     detective: { icon: '🔍', title: 'كاشف الكذب', line: (n) => `كشف ${cw(n, 'كذّاب', 'كذّابين', 'كذّابين')}` },
@@ -1132,14 +1149,13 @@
         h('div', { class: 'sd-q', text: question }),
         h('div', { class: 'sd-card' },
           h('div', { class: 'sd-inner' },
-            h('div', { class: 'card big back sd-back' }),
+            h('div', { class: 'card big back sd-back' }, backArt()),
             s.honest
-              ? h('div', { class: 'card big face sd-front', style: `--c:${ch.color}` },
-                  h('span', { class: 'card-icon', text: ch.icon }),
-                  h('span', { class: 'card-name', text: ch.name }))
+              ? h('div', { class: 'card big face sd-front', style: `--c:${ch.color}` }, artOf(s.claim))
               : h('div', { class: 'card big sd-front sd-empty' },
+                  artOf(s.claim),
                   h('span', { class: 'sd-x', text: '✕' }),
-                  h('span', { class: 'card-name', text: `ما معه ${ch.name}` })))),
+                  h('span', { class: 'sd-empty-name', text: `ما معه ${ch.name}` })))),
         h('div', { class: 'sd-verdict ' + (s.honest ? 'is-truth' : 'is-lie'), text: verdict })));
     box.classList.remove('leaving', 'revealed');
     box.dataset.result = s.honest ? 'truth' : 'lie';
@@ -1232,7 +1248,7 @@
   function buildRules() {
     const body = $('#rules-body');
     body.append(
-      h('p', { class: 'rules-lede', text: 'كل واحد يبدأ بكرتين مقلوبين وريالين. الكرتين هم أرواحك: إذا انكشفوا الاثنين تطلع من اللعبة. آخر واحد يبقى معه كرت يكسب.' }),
+      h('p', { class: 'rules-lede', text: 'كل واحد يبدأ بكرتين مقلوبين ودينارين. الكرتين هم أرواحك: إذا انكشفوا الاثنين تطلع من اللعبة. آخر واحد يبقى معه كرت يكسب.' }),
       h('h3', { text: 'الشخصيات' }),
       h('div', { class: 'rules-cards' }, CHAR_IDS.map((ch) => bigLike(ch))),
       h('h3', { text: 'حسبة الكروت' }),
@@ -1250,13 +1266,13 @@
         h('li', { text: 'أي أحد يقدر يقول «كذّاب!». إذا طلع المدّعي كذاب، يكشف كرت وتبطل حركته.' }),
         h('li', { text: 'وإذا طلع صادق، اللي كذّبه يكشف كرت، والصادق يبدّل كرته اللي بيّنها بكرت جديد من الكومة.' }),
         h('li', { text: 'الصدّ نفسه ادّعاء، يعني تقدرون تكذّبون اللي صدّ.' }),
-        h('li', { text: 'العيدية: ريالين من البنك. أي أحد يقدر يصدّها لو قال إنه الشيخ.' }),
-        h('li', { text: 'إذا بدأ دورك ومعك ١٠ ريالات أو أكثر، لازم تطعن.' }),
-        h('li', { text: 'في جولة الاثنين: كل واحد يبدأ بريال، ويختار كرته الأولى بنفسه من الكومة.' }),
+        h('li', { text: 'العطيّة: دينارين من بيت المال. أي أحد يقدر يردّها لو قال إنه الشيخ.' }),
+        h('li', { text: 'إذا بدأ دورك ومعك ١٠ دنانير أو أكثر، لازم تاخذ ثأرك.' }),
+        h('li', { text: 'في جولة الاثنين: كل واحد يبدأ بدينار، ويختار كرته الأولى بنفسه من الكومة.' }),
         h('li', { text: 'صاحب الغرفة يختار قبل البداية: الكروت اللي تطيح ترجع للكومة وتنخلط (ممكن تنسحب من جديد)، أو تطلع من اللعب نهائيًا (الكلاسيكي).' }),
         h('li', { text: 'الكومة دايم بالتساوي: من ٢ لين ٦ لاعبين فيها ٣ نسخ من كل شخصية (١٥ كرت)، ولـ ٧ أو ٨ لاعبين ٤ نسخ (٢٠ كرت).' })),
       h('h3', { text: 'الكيبورد' }),
-      h('p', { class: 'rules-keys', text: 'الأرقام ١ إلى ٧ للحركات، C للتكذيب، B و N للصدّ، P للتمرير، Esc يسكّر النوافذ.' })
+      h('p', { class: 'rules-keys', text: 'الأرقام ١ إلى ٤ للحركات (وفي نافذة «ادّعِ» للشخصيات)، C للتكذيب، B و N للصدّ، P للتمرير، Esc يسكّر النوافذ.' })
     );
   }
 
@@ -1362,7 +1378,8 @@
     $('#rules').addEventListener('click', (e) => { if (e.target.id === 'rules') closeRules(); });
     $('#sheet').addEventListener('click', (e) => { if (e.target.id === 'sheet' && $('#sheet').dataset.dismissable) closeSheet(); });
 
-    $('#emotes').replaceChildren(...EMOTES.map((e) => h('button', { class: 'emote', type: 'button', 'aria-label': 'تفاعل ' + e, onclick: () => sendEmote(e) }, e)));
+    $('#emotes').replaceChildren(...EMOTES.map((e) => h('button', { class: 'emote', type: 'button', 'aria-label': 'تفاعل ' + e, onclick: () => { sendEmote(e); $('#emotes').hidden = true; } }, e)));
+    $('#btn-emote').addEventListener('click', () => { $('#emotes').hidden = !$('#emotes').hidden; });
 
     document.addEventListener('keydown', (e) => {
       if (e.target.matches('input, textarea')) return;
@@ -1390,6 +1407,8 @@
 
   /* ---------- البداية ---------- */
   function boot() {
+    // مروحة الكروت في الصفحة الأولى
+    document.querySelectorAll('.fan-card[data-ch]').forEach((el) => { el.replaceChildren(artOf(el.dataset.ch)); });
     buildRules();
     bind();
     syncSoundBtn();

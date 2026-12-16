@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>وجهين · ديوانية شاهي</title>
+  <title>الدجل · ديوانية شاهي</title>
   <meta name="description" content="لعبة كذب وتحدّي للشلة: ادّعِ أي شخصية، واللي يبقى آخر واحد يكسب.">
   <meta name="theme-color" content="#2B0E10">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎭</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/base.css">
-  <link rel="stylesheet" href="wajhain.css">
+  <link rel="stylesheet" href="../../assets/base.css?v=3">
+  <link rel="stylesheet" href="wajhain.css?v=3">
 </head>
 <body>
   <div id="net-banner" class="net-banner" role="status" hidden></div>
@@ -23,12 +23,12 @@
       <a class="back-link" href="../../">‹ الديوانية</a>
       <div class="home-hero">
         <div class="fan" aria-hidden="true">
-          <span class="fan-card" style="--c:#6B4BA1">🃏</span>
-          <span class="fan-card" style="--c:#C9962B">🧔🏻</span>
-          <span class="fan-card" style="--c:#B3322B">🎯</span>
+          <span class="fan-card" data-ch="joker"></span>
+          <span class="fan-card" data-ch="sheikh"></span>
+          <span class="fan-card" data-ch="sniper"></span>
         </div>
-        <h1>وجهين</h1>
-        <p>كل واحد معه كرتين وريالين. ادّعِ أي شخصية تبيها، صادق أو كذّاب. اللي يبقى معه كرت آخر واحد يكسب.</p>
+        <h1>الدجل</h1>
+        <p>زمن القوافل: كل واحد معه كرتين ودينارين. ادّعِ أي شخصية تبيها، صادق أو دجّال. اللي يبقى معه كرت آخر واحد يكسب.</p>
       </div>
 
       <form id="home-form" class="panel" autocomplete="off">
@@ -96,7 +96,6 @@
     <header class="table-head">
       <button class="icon-btn" type="button" data-leave aria-label="اطلع من الغرفة">‹</button>
       <span class="room-chip">غرفة <b id="table-code" dir="ltr"></b></span>
-      <span class="deck-chip" id="deck-chip" title="الكروت في الكومة"></span>
       <div class="head-tools">
         <button id="btn-board" class="icon-btn" type="button" aria-label="ترتيب الجلسة" title="ترتيب الجلسة">🏆</button>
         <button id="btn-sound" class="icon-btn" type="button" aria-label="الصوت">🔊</button>
@@ -119,13 +118,15 @@
         <div id="react" class="react"></div>
 
         <section id="me" class="me" aria-label="كروتك">
+          <div id="hand" class="hand"></div>
           <div class="me-top">
             <span id="me-name" class="me-name"></span>
-            <span id="me-coins" class="coins coins-big"></span>
+            <span id="me-coins" class="coins coins-big" title="دنانيرك"></span>
+            <button id="btn-emote" class="icon-btn emote-toggle" type="button" aria-label="تفاعل">😄</button>
           </div>
-          <div id="hand" class="hand"></div>
+          <div id="emotes" class="emotes" hidden></div>
+          <p id="hand-hint" class="hand-hint"></p>
           <div id="actions" class="actions"></div>
-          <div id="emotes" class="emotes"></div>
         </section>
       </main>
 
@@ -151,7 +152,7 @@
   <div id="rules" class="sheet" hidden>
     <div class="sheet-card rules-card" role="dialog" aria-modal="true" aria-labelledby="rules-title">
       <div class="rules-head">
-        <h2 id="rules-title">قوانين وجهين</h2>
+        <h2 id="rules-title">قوانين الدجل</h2>
         <button class="icon-btn" type="button" data-close aria-label="سكّر">✕</button>
       </div>
       <div id="rules-body"></div>
@@ -179,8 +180,9 @@
     };
     window.loadPeer(0);
   </script>
-  <script src="engine.js"></script>
-  <script src="net.js"></script>
-  <script src="app.js"></script>
+  <script src="engine.js?v=3"></script>
+  <script src="art.js?v=3"></script>
+  <script src="net.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>
