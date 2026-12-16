@@ -122,3 +122,27 @@ a.dish:hover { background: rgba(232, 155, 42, 0.12); }
   font-family: var(--font-code);
   font-size: 0.85rem;
 }
+
+/* اسمك وصورتك في الديوانية */
+.you {
+  max-width: 560px;
+  margin: 18px auto 6px;
+  padding: 16px 18px 14px;
+  background: var(--wool);
+  color: var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: 0 0 0 3px var(--ink), 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+@media (max-width: 600px) { .you { margin-inline: 14px; } }
+.you-title { font-family: var(--font-display); font-weight: 400; font-size: 1.4rem; margin: 0 0 10px; }
+.you-row { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.you-face { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
+.you-face .pface { --s: 72px; }
+.you-face::after { content: "✎"; position: absolute; bottom: 0; inset-inline-start: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--tea); color: var(--ink); display: grid; place-items: center; font-size: 0.85rem; box-shadow: 0 0 0 2px var(--wool); }
+.you-fields { display: grid; gap: 4px; min-width: 0; }
+.you-fields input { width: 100%; min-width: 0; box-sizing: border-box; }
+.you-fields label { font-weight: 700; font-size: 0.9rem; }
+.you-fields input { font: inherit; font-size: 1.1rem; padding: 10px 14px; border-radius: var(--r-md); border: 2px solid rgba(30, 10, 11, 0.25); background: #fffaf0; color: var(--ink); min-height: 48px; }
+.you-fields input:focus { outline: none; border-color: var(--tea-deep); box-shadow: 0 0 0 3px rgba(232, 155, 42, 0.35); }
+.you-hint { margin: 10px 0 0; font-size: 0.85rem; color: #6a4a44; }
+.you-picker { margin-top: 12px; }

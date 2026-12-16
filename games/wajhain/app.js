@@ -351,6 +351,8 @@
       }
     }
     if (!restored) g.addPlayer(sess.pid, sess.name, sess.token);
+    const savedFaces = restored && store.get(KEYS.host).faces;
+    S.faces = Object.assign({}, savedFaces || {}, { [sess.pid]: window.Faces.get() });
 
     show('connecting');
     $('#connecting-text').textContent = resume ? 'نرجّع غرفتك…' : 'نجهّز الغرفة…';
@@ -398,6 +400,8 @@
       S.conns.set(conn, p.id);
       g.setConnected(p.id, true);
       S.net.send(conn, { t: 'welcome', pid: p.id, code: S.code });
+      S.faces[p.id] = window.Faces.clean(d.face);
+      broadcastFaces();
       hostSync();
     } else if (d.t === 'act') {
       const pid = S.conns.get(conn);
@@ -408,6 +412,10 @@
       const pid = S.conns.get(conn);
       if (pid && EMOTES.includes(d.e)) broadcastEmote(pid, d.e);
     }
+  }
+
+  function broadcastFaces() {
+    for (const c of S.conns.keys()) S.net.send(c, { t: 'faces', f: S.faces });
   }
 
   function hostLeave(conn) {
@@ -424,7 +432,7 @@
     const g = S.game;
     for (const [c, pid] of S.conns) S.net.send(c, { t: 'state', v: g.view(pid) });
     receiveView(g.view(S.me));
-    store.set(KEYS.host, { code: S.code, at: Date.now(), game: g.snapshot() });
+    store.set(KEYS.host, { code: S.code, at: Date.now(), game: g.snapshot(), faces: S.faces });
     scheduleBots();
   }
 
@@ -438,7 +446,10 @@
     const used = new Set(g.players.map((p) => p.name));
     const name = BOT_NAMES.find((n) => !used.has('🤖 ' + n)) || 'بوت';
     try {
-      g.addPlayer('bot_' + rid(6), '🤖 ' + name, 'bot_' + rid(), true);
+      const id = 'bot_' + rid(6);
+      g.addPlayer(id, '🤖 ' + name, 'bot_' + rid(), true);
+      S.faces[id] = window.Faces.randomPreset();
+      broadcastFaces();
       g.onChange();
     } catch (e) { toast(e.message); }
   }
@@ -541,7 +552,7 @@
     $('#connecting-text').textContent = `ندوّر على غرفة ${sess.code}…`;
     S.net = new ClientNet({
       code: sess.code,
-      onOpen() { S.net.send({ t: 'hello', token: sess.token, name: sess.name }); },
+      onOpen() { S.net.send({ t: 'hello', token: sess.token, name: sess.name, face: window.Faces.get() }); },
       onMessage: clientMessage,
       onClose() { if (S.view) banner('انقطع الاتصال… نرجّعك'); },
       onError(t) {
@@ -571,6 +582,10 @@
       else toast(d.msg);
     } else if (d.t === 'emote' && EMOTES.includes(d.e)) {
       showEmote(d.pid, d.e);
+    } else if (d.t === 'faces' && d.f && typeof d.f === 'object') {
+      S.faces = {};
+      for (const [k, f] of Object.entries(d.f)) S.faces[k] = window.Faces.clean(f);
+      if (S.view) receiveView(S.view);
     }
   }
 
@@ -621,6 +636,8 @@
   }
 
   const P = (v, id) => v.players.find((p) => p.id === id);
+  // صور اللاعبين: تنتقل لحالها (مو مع كل حركة) عشان ما نثقّل الاتصال
+  const faceOf = (pid, name, cls) => window.Faces.el((S.faces || {})[pid], name, cls);
   const nm = (v, id) => (P(v, id) ? P(v, id).name : '؟');
 
   /* ---------- غرفة الانتظار ---------- */
@@ -637,6 +654,7 @@
     list.replaceChildren(
       ...v.players.map((p) =>
         h('li', { class: 'wait-player' + (p.id === v.me ? ' is-me' : '') },
+          faceOf(p.id, p.name, 'wp-face'),
           h('span', { class: 'wp-name', text: p.name }),
           p.id === v.hostId && h('span', { class: 'wp-tag', text: 'صاحب الغرفة' }),
           p.id === v.me && h('span', { class: 'wp-tag you', text: 'أنت' }),
@@ -816,13 +834,19 @@
     const dealNow = !!prev && S.dealtRound !== v.round;
     if (S.dealtRound !== v.round) { S.dealtRound = v.round; if (dealNow) roundIntro(v); }
 
+    // الجلسة: الشلة قاعدين بقوس حول المجلس، اللي بعدك على يمينك، وأنت تحت في النص
+    const n = order.length;
     $('#seats').replaceChildren(...order.map((p, si) => {
+      const a = 2 * Math.PI - (Math.PI * (si + 1)) / (n + 1);
+      const x = 50 + 41 * Math.cos(a);
+      const y = 47 + 45 * Math.sin(a);
       const cls = ['seat'];
       if (v.turn === p.id && v.phase !== 'over') cls.push('is-turn');
       if (!p.alive) cls.push('is-dead');
       if (!p.connected) cls.push('is-off');
       if (v.ctx && v.ctx.target === p.id) cls.push('is-target');
       if (v.ctx && (v.ctx.actor === p.id || v.ctx.blocker === p.id)) cls.push('is-claim');
+      if (v.duel && (v.duel.claimant === p.id || v.duel.challenger === p.id)) cls.push('is-claim');
       if (v.winner === p.id) cls.push('is-winner');
       let badge = null;
       if (v.react && v.react.eligible.includes(p.id)) {
@@ -830,14 +854,19 @@
           ? h('span', { class: 'seat-badge ok', text: 'صدّقه' })
           : h('span', { class: 'seat-badge wait', text: '…' });
       }
-      return h('div', { class: cls.join(' '), 'data-pid': p.id },
-        h('div', { class: 'seat-cards' }, p.cards.map((c, i) => miniCard(c, fresh(p.id, i), dealNow ? si * 2 + i : -1))),
+      const bump = prev && P(prev, p.id) && P(prev, p.id).coins !== p.coins ? ' bump' : '';
+      return h('div', { class: cls.join(' '), 'data-pid': p.id, style: `left:${x.toFixed(1)}%;top:${y.toFixed(1)}%` },
+        h('div', { class: 'seat-face' },
+          faceOf(p.id, p.name),
+          h('span', { class: 'coins seat-coins' + bump, title: 'دنانير' }, ar(p.coins)),
+          badge),
         h('div', { class: 'seat-name' },
-          h('span', { text: p.name }),
+          h('span', { text: p.name.replace(/🤖\s*/u, '') }),
           !p.connected && h('span', { class: 'off-dot', title: 'منقطع', text: '📵' })),
-        h('div', { class: 'coins' + (prev && P(prev, p.id) && P(prev, p.id).coins !== p.coins ? ' bump' : ''), title: 'دنانير' }, ar(p.coins)),
-        badge);
+        h('div', { class: 'seat-cards' }, p.cards.map((c, i) => miniCard(c, fresh(p.id, i), dealNow ? si * 2 + i : -1))));
     }));
+    const mf = $('#me-face');
+    if (mf && meP) mf.replaceChildren(faceOf(me, meP.name));
 
     // الحالة
     const st = statusFor(v);
@@ -1474,7 +1503,53 @@
   }
 
   /* ---------- البداية ---------- */
+  // المجلس في نص الجلسة: زولية سدو، ونار، ودلّة وفناجين، وكومة الكروت
+  const MAJLIS = `<svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <radialGradient id="mj-glow"><stop offset="0" stop-color="#FFB04A" stop-opacity=".55"/><stop offset="1" stop-color="#FFB04A" stop-opacity="0"/></radialGradient>
+      <pattern id="mj-sadu" width="24" height="14" patternUnits="userSpaceOnUse">
+        <rect width="24" height="14" fill="#9E2A2B"/><path d="M0 14 L6 7 L12 14 L18 7 L24 14" fill="none" stroke="#F3E6CF" stroke-width="2"/><path d="M12 1 L15 4 L12 7 L9 4 Z" fill="#1E0A0B"/>
+      </pattern>
+    </defs>
+    <ellipse cx="150" cy="98" rx="150" ry="70" fill="url(#mj-glow)"/>
+    <ellipse cx="150" cy="104" rx="132" ry="54" fill="#1E0A0B" opacity=".45"/>
+    <ellipse cx="150" cy="98" rx="132" ry="54" fill="url(#mj-sadu)"/>
+    <ellipse cx="150" cy="98" rx="112" ry="42" fill="#5A1E22"/>
+    <ellipse cx="150" cy="98" rx="104" ry="37" fill="none" stroke="#E8B04A" stroke-width="1.5" stroke-dasharray="2 5" opacity=".7"/>
+    <ellipse cx="150" cy="108" rx="22" ry="7" fill="#1E0A0B" opacity=".5"/>
+    <path d="M134 106 Q132 88 142 80 Q142 90 148 86 Q146 72 156 62 Q158 80 164 82 Q170 90 166 106 Z" fill="#F59A4B"/>
+    <path d="M142 106 Q142 94 150 88 Q154 96 158 94 Q160 100 158 106 Z" fill="#FFE08A"/>
+    <path d="M130 108 L170 104 M132 104 L168 109" stroke="#3a2418" stroke-width="4" stroke-linecap="round"/>
+    <g transform="translate(206 70)">
+      <path d="M0 34 Q-2 20 4 14 Q0 8 6 4 L14 4 Q20 8 16 14 Q22 20 20 34 Z" fill="#E8B04A"/>
+      <path d="M6 4 Q10 -6 14 4" fill="#C9962B"/><path d="M3 18 Q-8 14 -12 4 Q-6 10 2 12" fill="#E8B04A"/>
+      <path d="M18 10 Q26 10 26 18 Q26 26 20 28" stroke="#C9962B" stroke-width="2.5" fill="none"/>
+      <ellipse cx="10" cy="35" rx="11" ry="2.4" fill="#9c6a16"/>
+    </g>
+    <g fill="#F3E6CF"><path d="M236 98 L248 98 L246 106 L238 106 Z"/><path d="M228 108 L240 108 L238 116 L230 116 Z"/></g>
+    <g transform="translate(76 78) rotate(-12)">
+      <rect x="0" y="0" width="26" height="36" rx="3" fill="#9E2A2B" stroke="#E8B04A" stroke-width="1.2"/>
+      <rect x="4" y="-3" width="26" height="36" rx="3" fill="#211A3A" stroke="#E8B04A" stroke-width="1.2"/>
+      <circle cx="17" cy="15" r="6" fill="#9E2A2B" stroke="#E8B04A" stroke-width="1"/>
+    </g>
+  </svg>`;
+
+  function bindFace() {
+    const btn = $('#home-face');
+    const box = $('#home-picker');
+    const paint = () => btn.replaceChildren(window.Faces.el(window.Faces.get(), $('#in-name').value || '؟'));
+    paint();
+    btn.addEventListener('click', () => {
+      box.hidden = !box.hidden;
+      btn.setAttribute('aria-expanded', String(!box.hidden));
+      if (!box.hidden) window.Faces.picker(box, () => paint());
+    });
+    $('#in-name').addEventListener('input', () => { if (!window.Faces.get()) paint(); });
+  }
+
   function boot() {
+    $('.majlis').innerHTML = MAJLIS;
+    bindFace();
     // مروحة الكروت في الصفحة الأولى
     document.querySelectorAll('.fan-card[data-ch]').forEach((el) => { el.replaceChildren(artOf(el.dataset.ch)); });
     buildRules();

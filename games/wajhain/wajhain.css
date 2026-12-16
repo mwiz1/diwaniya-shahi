@@ -282,7 +282,7 @@ kbd {
 .card.mini { width: 46px; aspect-ratio: 5 / 7; border-radius: 5px; box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5); }
 .card.out { filter: grayscale(0.85) brightness(0.72); }
 .card.mini.out::after { content: "✕"; position: absolute; inset: 0; display: grid; place-items: center; color: #ff6b5e; font-weight: 700; font-size: 1.6rem; text-shadow: 0 0 4px #000; }
-.card.big { width: min(40vw, 172px); aspect-ratio: 5 / 7; border-radius: 13px; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.55); }
+.card.big { width: min(33vw, 150px); aspect-ratio: 5 / 7; border-radius: 13px; box-shadow: 0 16px 30px rgba(0, 0, 0, 0.55); }
 .stamp {
   position: absolute;
   top: 38%;
@@ -868,3 +868,119 @@ body::before {
 /* أزرار الصملة: سطر للحركة وسطر صغير للثمن */
 .duel-btn { flex-direction: column; gap: 2px; line-height: 1.25; }
 .duel-btn small { font-size: 0.75rem; font-weight: 500; opacity: 0.85; }
+
+/* =====================================================================
+   الجلسة: مجلس في النص، والشلة قاعدين حوله بقوس، وأنت تحت في الصدر
+   ===================================================================== */
+.circle { position: relative; height: clamp(272px, 36vh, 340px); margin: 4px -4px 0; }
+.majlis { position: absolute; left: 19%; right: 19%; top: 37%; height: 46%; pointer-events: none; }
+.majlis svg { width: 100%; height: 100%; display: block; }
+.circle .seats { position: absolute; inset: 0; display: block; padding: 0; }
+.circle .seat {
+  position: absolute;
+  width: 92px;
+  padding: 0;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  z-index: 2;
+}
+.circle .seat::before { inset: -14px -6px auto; height: 92px; }
+.seat-face { position: relative; }
+.seat-face .pface { --s: 60px; }
+.seat.is-turn .seat-face .pface { box-shadow: 0 0 0 3px var(--gold), 0 0 0 7px rgba(232, 176, 74, 0.28), 0 0 26px rgba(232, 176, 74, 0.6); }
+.seat.is-target .seat-face .pface { box-shadow: 0 0 0 3px var(--danger), 0 0 20px rgba(224, 71, 60, 0.7); }
+.seat.is-dead .seat-face .pface { filter: grayscale(1); }
+.seat-coins {
+  position: absolute;
+  bottom: -4px;
+  inset-inline-start: -10px;
+  background: #1E0A0B;
+  border: 1.5px solid rgba(232, 176, 74, 0.6);
+  border-radius: 99px;
+  padding: 2px 7px 2px 5px;
+  font-size: 0.95rem;
+  gap: 4px;
+}
+.circle .seat-name { font-size: 0.92rem; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.7); margin-top: 3px; }
+.circle .seat-cards { padding: 0; margin-top: 1px; }
+.circle .seat-cards .card.mini { width: 30px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
+.circle .seat-cards .card.mini + .card.mini { margin-inline-start: -8px; }
+.circle .seat-badge { top: -8px; inset-inline-end: -14px; }
+.circle .seat.is-claim { transform: none; }
+.circle .seat.is-claim .seat-face { animation: claim-pulse 1.2s ease-in-out infinite; }
+@keyframes claim-pulse { 50% { transform: scale(1.08); } }
+/* كثرة الشلة: نصغّر شوي */
+.seats[data-count="5"] .seat, .seats[data-count="6"] .seat, .seats[data-count="7"] .seat { width: 74px; }
+.seats[data-count="5"] .seat-face .pface, .seats[data-count="6"] .seat-face .pface, .seats[data-count="7"] .seat-face .pface { --s: 48px; }
+.seats[data-count="6"] .seat-name, .seats[data-count="7"] .seat-name { font-size: 0.8rem; }
+.seats[data-count="6"] .card.mini, .seats[data-count="7"] .card.mini { width: 24px; }
+
+/* أنا تحت */
+.me-face .pface { --s: 46px; }
+.me.is-turn .me-face .pface { box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(232, 176, 74, 0.6); }
+.me-top { gap: 12px; }
+.me-name { font-size: 1.05rem; color: var(--wool); }
+
+/* اسمك وصورتك في البداية */
+.name-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.name-row input { width: 100%; min-width: 0; box-sizing: border-box; }
+.home-face { appearance: none; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
+.home-face .pface { --s: 52px; }
+.home-face::after { content: "✎"; position: absolute; bottom: -2px; inset-inline-start: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--tea); color: var(--ink); font-size: 0.75rem; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--wool); }
+.home-picker { padding: 6px 0 2px; }
+.wp-face { --s: 34px; }
+
+@media (min-width: 1000px) {
+  .circle { height: 400px; margin: 8px 0 0; }
+  .majlis { left: 22%; right: 22%; }
+  .circle .seat { width: 120px; }
+  .seat-face .pface { --s: 76px; }
+  .circle .seat-name { font-size: 1.02rem; }
+  .circle .seat-cards .card.mini { width: 38px; }
+  .seats[data-count="5"] .seat-face .pface, .seats[data-count="6"] .seat-face .pface, .seats[data-count="7"] .seat-face .pface { --s: 62px; }
+}
+
+/* مقعدك: تحت في صدر المجلس */
+.me-seat {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  translate: -50% 0;
+  z-index: 3;
+  background: rgba(30, 10, 11, 0.82);
+  border-radius: 99px;
+  padding: 4px 6px 4px 14px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 0 0 1.5px rgba(232, 176, 74, 0.35);
+  white-space: nowrap;
+}
+.me-seat .coins-big { font-size: 1.35rem; }
+.me-seat .emote-toggle { width: 32px; height: 32px; }
+.me.is-turn ~ * .me-seat, .circle:has(~ .me.is-turn) .me-seat { box-shadow: 0 0 0 2px var(--gold), 0 0 22px rgba(232, 176, 74, 0.5); }
+.circle:has(~ .me.is-turn) .me-face .pface { box-shadow: 0 0 0 3px var(--gold), 0 0 22px rgba(232, 176, 74, 0.6); }
+
+/* الكمبيوتر: المجلس كبير على اليمين، ويدك وحركاتك على اليسار */
+@media (min-width: 1000px) {
+  .table-main {
+    max-width: 1240px;
+    grid-template-columns: minmax(0, 1fr) 430px;
+    grid-template-areas: "circle status" "circle react" "circle me";
+    grid-template-rows: auto auto 1fr;
+    column-gap: 36px;
+    align-items: start;
+  }
+  .table-main > .circle { grid-area: circle; height: calc(100dvh - 110px); min-height: 520px; max-height: 760px; }
+  .table-main > #status { grid-area: status; padding-top: 40px; }
+  .table-main > #react { grid-area: react; }
+  .table-main > #me { grid-area: me; }
+  .majlis { left: 20%; right: 20%; top: 40%; height: 42%; }
+  .circle .seat { width: 140px; }
+  .seat-face .pface { --s: 88px; }
+  .circle .seat-cards .card.mini { width: 44px; }
+  .circle .seat-name { font-size: 1.1rem; }
+  .seat-coins { font-size: 1.1rem; }
+  .me-seat { padding: 6px 8px 6px 18px; }
+  .me-face .pface { --s: 58px; }
+  .card.big { width: 182px; }
+}

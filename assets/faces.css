@@ -1,0 +1,46 @@
+/* صورة اللاعب: دائرة بإطار ذهبي */
+.pface {
+  --s: 56px;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  flex: none;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #3A1316;
+  box-shadow: 0 0 0 2.5px var(--gold), 0 6px 14px rgba(0, 0, 0, 0.45);
+}
+.pface img, .pface svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.face-letter { font-family: var(--font-display); font-size: calc(var(--s) * 0.5); color: var(--wool); line-height: 1; padding-top: 0.08em; }
+
+/* شبكة الاختيار */
+.face-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 10px; }
+.face-opt {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font: inherit;
+  color: inherit;
+}
+.face-opt svg, .face-opt img, .face-plus {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  display: block;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px rgba(30, 10, 11, 0.15);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.face-opt:hover svg, .face-opt:hover img { transform: translateY(-3px); }
+.face-opt.on svg, .face-opt.on img { box-shadow: 0 0 0 3px var(--tea), 0 0 0 6px rgba(232, 155, 42, 0.3); }
+.face-opt small { font-size: 0.75rem; font-weight: 700; }
+.face-plus { display: grid; place-items: center; font-size: 1.8rem; background: rgba(30, 10, 11, 0.08); border: 2px dashed rgba(30, 10, 11, 0.35); box-shadow: none; }
+.face-upload:focus-within .face-plus { border-color: var(--tea-deep); }
+.face-msg { margin: 6px 0 0; min-height: 1.2em; color: var(--sadu); font-size: 0.85rem; }

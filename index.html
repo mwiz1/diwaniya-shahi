@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/base.css">
-  <link rel="stylesheet" href="assets/hub.css">
+  <link rel="stylesheet" href="assets/hub.css?v=3">
+  <link rel="stylesheet" href="assets/faces.css?v=2">
 </head>
 <body>
   <div class="sadu-band" aria-hidden="true"></div>
@@ -38,6 +39,19 @@
     <h1>ديوانية شاهي</h1>
     <p class="lede">صبّ لك شاهي، سوّ غرفة، وأرسل الرابط للشلة. تلعبون من الجوال أو الكمبيوتر.</p>
   </header>
+
+  <section class="you" aria-labelledby="you-title">
+    <h2 id="you-title" class="you-title">مين اللي داخل الديوانية؟</h2>
+    <div class="you-row">
+      <button id="you-face" class="you-face" type="button" aria-label="غيّر صورتك" aria-expanded="false"></button>
+      <div class="you-fields">
+        <label for="you-name">اسمك</label>
+        <input id="you-name" maxlength="16" placeholder="مثلًا: أبو فهد" autocomplete="off">
+      </div>
+    </div>
+    <p class="you-hint">اضغط الصورة وغيّرها. اسمك وصورتك يطلعون للشلة في كل الألعاب.</p>
+    <div id="you-picker" class="you-picker" hidden></div>
+  </section>
 
   <main class="menu" aria-labelledby="menu-title">
     <h2 id="menu-title">المنيو</h2>
@@ -130,5 +144,26 @@
     <code>/* صُنع في الديوانية */</code>
   </footer>
   <div class="sadu-band" aria-hidden="true"></div>
+  <script src="assets/faces.js?v=2"></script>
+  <script>
+    (function () {
+      var KEY = 'diwaniya.name';
+      var btn = document.getElementById('you-face');
+      var box = document.getElementById('you-picker');
+      var name = document.getElementById('you-name');
+      try { name.value = JSON.parse(localStorage.getItem(KEY)) || ''; } catch (e) {}
+      function paint() { btn.replaceChildren(Faces.el(Faces.get(), name.value || '؟')); }
+      paint();
+      name.addEventListener('input', function () {
+        try { localStorage.setItem(KEY, JSON.stringify(name.value.trim().slice(0, 16))); } catch (e) {}
+        if (!Faces.get()) paint();
+      });
+      btn.addEventListener('click', function () {
+        box.hidden = !box.hidden;
+        btn.setAttribute('aria-expanded', String(!box.hidden));
+        if (!box.hidden) Faces.picker(box, paint);
+      });
+    })();
+  </script>
 </body>
 </html>

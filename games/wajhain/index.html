@@ -10,8 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../assets/base.css?v=7">
-  <link rel="stylesheet" href="wajhain.css?v=7">
+  <link rel="stylesheet" href="../../assets/base.css?v=14">
+  <link rel="stylesheet" href="../../assets/faces.css?v=14">
+  <link rel="stylesheet" href="wajhain.css?v=14">
 </head>
 <body>
   <div id="net-banner" class="net-banner" role="status" hidden></div>
@@ -32,8 +33,12 @@
       </div>
 
       <form id="home-form" class="panel" autocomplete="off">
-        <label for="in-name">اسمك</label>
-        <input id="in-name" maxlength="16" placeholder="مثلًا: أبو فهد" required>
+        <label for="in-name">اسمك وصورتك</label>
+        <div class="name-row">
+          <button id="home-face" class="home-face" type="button" aria-label="غيّر صورتك" aria-expanded="false"></button>
+          <input id="in-name" maxlength="16" placeholder="مثلًا: أبو فهد" required>
+        </div>
+        <div id="home-picker" class="home-picker" hidden></div>
         <button id="btn-create" class="btn btn-tea" type="button">سوّ غرفة جديدة</button>
         <div class="or"><span>أو ادخل غرفة ربعك</span></div>
         <div class="join-row">
@@ -105,7 +110,16 @@
 
     <div class="table-layout">
       <main class="table-main">
-        <div id="seats" class="seats"></div>
+        <div class="circle">
+          <div class="majlis" aria-hidden="true"></div>
+          <div id="seats" class="seats"></div>
+            <div class="me-top me-seat">
+            <span id="me-face" class="me-face"></span>
+            <span id="me-name" class="me-name"></span>
+            <span id="me-coins" class="coins coins-big" title="دنانيرك"></span>
+            <button id="btn-emote" class="icon-btn emote-toggle" type="button" aria-label="تفاعل">😄</button>
+          </div>
+        </div>
 
         <div id="status" class="status">
           <div id="status-title" class="status-title"></div>
@@ -118,11 +132,6 @@
 
         <section id="me" class="me" aria-label="كروتك">
           <div id="hand" class="hand"></div>
-          <div class="me-top">
-            <span id="me-name" class="me-name"></span>
-            <span id="me-coins" class="coins coins-big" title="دنانيرك"></span>
-            <button id="btn-emote" class="icon-btn emote-toggle" type="button" aria-label="تفاعل">😄</button>
-          </div>
           <div id="emotes" class="emotes" hidden></div>
           <p id="hand-hint" class="hand-hint"></p>
           <div id="actions" class="actions"></div>
@@ -172,9 +181,10 @@
     };
     window.loadPeer(0);
   </script>
-  <script src="engine.js?v=7"></script>
-  <script src="art.js?v=7"></script>
-  <script src="net.js?v=7"></script>
-  <script src="app.js?v=7"></script>
+  <script src="engine.js?v=14"></script>
+  <script src="art.js?v=14"></script>
+  <script src="../../assets/faces.js?v=14"></script>
+  <script src="net.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
