@@ -191,16 +191,10 @@
       shuffle(this.deck);
       this.players.forEach((p) => { p.cards = []; p.coins = n === 2 ? 1 : 2; });
       this.turn = Math.floor(Math.random() * n);
-      if (n === 2) {
-        this.phase = 'pick';
-        this.picks = {};
-        this.addLog('جولة ثنائية: كل واحد يختار كرته الأولى بنفسه', 'sys');
-        this.armTimer(TIMES.pick);
-      } else {
-        this.players.forEach((p) => { p.cards = [{ ch: this.draw(), out: false }, { ch: this.draw(), out: false }]; });
-        this.addLog('بدأت الجولة! كل واحد معه دينارين وكرتين', 'sys', 'shuffle');
-        this.beginTurn();
-      }
+      // الكروت دايم عشوائية، محد يختار كرته
+      this.players.forEach((p) => { p.cards = [{ ch: this.draw(), out: false }, { ch: this.draw(), out: false }]; });
+      this.addLog(n === 2 ? 'بدأت الجولة! كل واحد معه دينار وكرتين' : 'بدأت الجولة! كل واحد معه دينارين وكرتين', 'sys', 'shuffle');
+      this.beginTurn();
     }
 
     pick(pid, ch) {
@@ -266,7 +260,7 @@
         snipe: `${a} يقول إنه الرامي، ودفع ٣ عشان يرمي ${tn}`,
         swap: `${a} يقول إنه العرّاف وبيبدّل كروته`,
       };
-      this.addLog(lines[type], type === 'stab' ? 'attack' : 'action', { salary: 'coins', stab: 'stab', snipe: 'cock' }[type]);
+      this.addLog(lines[type], type === 'stab' ? 'attack' : 'action', { salary: 'coins', stab: 'stab', tax: 'ch-sheikh', steal: 'ch-thief', snipe: 'ch-sniper', swap: 'ch-joker' }[type]);
 
       if (A.claim) this.openReact('challenge', this.aliveIds().filter((id) => id !== pid));
       else if (A.blockers) this.openBlock();
@@ -393,7 +387,7 @@
       this.ctx.blocker = pid;
       this.ctx.blockClaim = ch;
       this.react = null;
-      this.addLog(`${this.name(pid)} يقول إنه ${CHARS[ch].name} ويصدّ! ✋`, 'block', 'block');
+      this.addLog(`${this.name(pid)} يقول إنه ${CHARS[ch].name} ويصدّ! ✋`, 'block', 'ch-' + ch);
       this.openReact('blockChallenge', this.aliveIds().filter((id) => id !== pid));
     }
 

@@ -121,10 +121,8 @@ assert.ok(!JSON.stringify(vv).includes('"token"'));
 // 11) ثنائي + فوز
 g = new Game(); g.addPlayer('a', 'أ', 'ta'); g.addPlayer('b', 'ب', 'tb');
 ok(g, 'a', { op: 'start' });
-assert.strictEqual(g.phase, 'pick'); assert.strictEqual(g.player('a').coins, 1);
-ok(g, 'a', { op: 'pick', ch: 'sheikh' }); ok(g, 'b', { op: 'pick', ch: 'guard' });
-assert.strictEqual(g.phase, 'action');
-assert.strictEqual(g.player('a').cards[0].ch, 'sheikh');
+assert.strictEqual(g.phase, 'action'); assert.strictEqual(g.player('a').coins, 1);
+assert.strictEqual(g.player('a').cards.length, 2);
 assert.strictEqual(g.deck.length + 4, 15);
 for (const ch of ["sheikh","thief","sniper","joker","guard"]) assert.strictEqual(g.deck.filter(c=>c===ch).length + g.players.flatMap(p=>p.cards).filter(c=>c.ch===ch).length, 3);
 const actor = g.cur().id, other = actor === 'a' ? 'b' : 'a';
