@@ -1,0 +1,20 @@
+/* مع الجماعة */
+.jm { width: min(100%, 640px); display: grid; gap: 14px; justify-items: center; text-align: center; }
+.jm-card { width: 100%; padding: 14px 20px 18px; border-radius: var(--r-lg); background: linear-gradient(180deg, #FFFAEE, #EDDDBD); color: var(--ink); box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold), 0 18px 34px rgba(0, 0, 0, 0.5); }
+.jm-card.enter { animation: sj-flip 0.6s cubic-bezier(.2, .9, .3, 1.15) both; transform-origin: 50% 0; }
+@keyframes sj-flip { from { transform: perspective(900px) rotateX(-70deg); opacity: 0; } }
+.jm-card small { color: #6a4a44; font-weight: 700; }
+.jm-card p { margin: 4px 0 0; font-family: var(--font-display); font-size: clamp(1.6rem, 5vw, 2.3rem); line-height: 1.3; }
+.jm-status { margin: 0; font-weight: 700; }
+.jm-groups { display: grid; gap: 10px; width: 100%; }
+.jm-g { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "ans n" "faces faces"; gap: 4px 10px; align-items: center; text-align: start; padding: 10px 14px; border-radius: var(--r-md); background: rgba(20, 8, 6, 0.6); border: 2px solid rgba(243, 230, 207, 0.12); position: relative; animation: kl-in 0.45s calc(var(--i) * 100ms) cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes kl-in { from { opacity: 0; transform: translateY(16px); } }
+.jm-g.win { border-color: var(--mint); background: rgba(93, 179, 134, 0.18); }
+.jm-g.alone { opacity: 0.85; }
+.jm-ans { grid-area: ans; font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; }
+.jm-n { grid-area: n; color: var(--wool-dim); font-weight: 700; font-size: 0.85rem; }
+.jm-faces { grid-area: faces; display: flex; flex-wrap: wrap; gap: 4px; }
+.jm-f { --s: 30px; }
+.jm-plus { position: absolute; top: -10px; inset-inline-end: 10px; background: var(--mint); color: var(--ink); font-weight: 700; font-size: 0.75rem; padding: 0 10px; border-radius: 99px; }
+.jm-cap { position: absolute; top: -14px; left: 50%; translate: -50% 0; font-size: 1.4rem; animation: pt-float 2s ease-in-out infinite; }
+.jm-over { max-width: 520px; }

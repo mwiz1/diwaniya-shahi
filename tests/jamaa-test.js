@@ -1,0 +1,12 @@
+const { Jamaa } = require('../games/jamaa/game.js');
+const { fakeClock, advance, assert, autoplay } = require('./party-helpers.js');
+const g = new Jamaa(() => {}); fakeClock(g);
+['a', 'b', 'c', 'd'].forEach((x) => g.addPlayer(x, x, x));
+g.apply('a', { op: 'start' });
+g.apply('a', { op: 'answer', text: 'الكبسة' }); g.apply('b', { op: 'answer', text: 'كبسه' }); g.apply('c', { op: 'answer', text: 'كبسة' }); g.apply('d', { op: 'answer', text: 'برجر' });
+assert(g.phase === 'result' && g.scores.a === 1 && g.scores.b === 1 && g.scores.d === 0, 'الأغلبية تاخذ نقطة');
+assert(g.cap === 'd', 'الطاقية للي لحاله');
+advance(10000); g.tick();
+g.apply('a', { op: 'answer', text: 'س' }); g.apply('b', { op: 'answer', text: 'س' }); g.apply('c', { op: 'answer', text: 'ص' }); g.apply('d', { op: 'answer', text: 'ص' });
+assert(g.scores.a === 1, 'التعادل محد ياخذ');
+autoplay(g); assert(g.phase === 'over', 'تخلص');

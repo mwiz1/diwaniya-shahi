@@ -1,0 +1,12 @@
+const { Qaddir } = require('../games/qaddir/game.js');
+const { fakeClock, advance, assert, autoplay } = require('./party-helpers.js');
+const g = new Qaddir(() => {}); fakeClock(g);
+['a', 'b', 'c'].forEach((x) => g.addPlayer(x, x, x));
+g.apply('a', { op: 'start' });
+const ans = require('../games/qaddir/game.js').QS[g.qs[0]][1];
+g.apply('a', { op: 'answer', n: String(ans) }); g.apply('b', { op: 'answer', n: ans * 2 }); g.apply('c', { op: 'answer', n: '٫٥'.length ? ans * 3 : 0 });
+assert(g.phase === 'result' && g.scores.a === 5 && g.scores.b === 2 && g.scores.c === 1, 'الأقرب ٣+٢ بالضبط، والثاني ٢، والثالث ١');
+assert(g.apply('a', { op: 'answer', n: 'abc' }) !== null, 'لازم رقم');
+advance(9000); g.tick();
+assert(g.apply('a', { op: 'answer', n: '١٢٣' }) === null && g.answers.a === 123, 'الأرقام العربية');
+autoplay(g); assert(g.phase === 'over', 'تخلص');
