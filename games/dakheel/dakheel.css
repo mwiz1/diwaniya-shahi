@@ -1,0 +1,83 @@
+/* مين الدخيل */
+.dk { width: min(100%, 720px); display: grid; gap: 14px; justify-items: center; }
+.dk-secret {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  width: min(100%, 360px);
+  height: 132px;
+  position: relative;
+  perspective: 900px;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.dk-face {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px;
+  backface-visibility: hidden;
+  transition: transform 0.55s cubic-bezier(.3, 1.3, .5, 1);
+  text-align: center;
+}
+.dk-front { background: #6E1F21 var(--sadu-pattern) center / 64px auto; box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 14px 30px rgba(0, 0, 0, 0.5); color: var(--wool); }
+.dk-front b { background: rgba(30, 10, 11, 0.85); padding: 4px 14px; border-radius: 99px; font-size: 1.05rem; }
+.dk-front small { background: rgba(30, 10, 11, 0.75); padding: 1px 10px; border-radius: 99px; }
+.dk-back { background: linear-gradient(180deg, #FFFAEE, #EDDDBD); color: var(--ink); transform: rotateY(180deg); box-shadow: 0 0 0 3px var(--ink), 0 0 0 6px var(--gold), 0 14px 30px rgba(0, 0, 0, 0.5); }
+.dk-secret.open .dk-front { transform: rotateY(-180deg); }
+.dk-secret.open .dk-back { transform: rotateY(0); }
+.dk-word { font-family: var(--font-display); font-weight: 400; font-size: 2.4rem; line-height: 1.1; color: var(--sadu); }
+.dk-role { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; color: var(--danger); }
+.dk-secret.dakheel .dk-back { background: linear-gradient(180deg, #2B1416, #4E1B1F); color: var(--wool); }
+.dk-secret.spect { display: grid; place-items: center; background: rgba(20, 8, 6, 0.6); border-radius: var(--r-lg); cursor: default; }
+
+.dk-status { margin: 0; font-weight: 700; font-size: 1.1rem; text-align: center; }
+.dk-input { width: min(100%, 520px); }
+.dk-clues { display: grid; gap: 8px; width: 100%; }
+.dk-row { display: grid; grid-template-columns: auto 86px 1fr; align-items: center; gap: 10px; padding: 6px 10px; border-radius: var(--r-md); background: rgba(20, 8, 6, 0.5); border: 1.5px solid transparent; }
+.dk-row.now { border-color: var(--tea); background: rgba(232, 155, 42, 0.12); }
+.dk-row.me .dk-rname { color: var(--tea); }
+.dk-rface { --s: 38px; }
+.dk-rname { font-weight: 700; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-bubbles { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-bub { background: var(--wool); color: var(--ink); padding: 2px 12px; border-radius: 14px 14px 14px 4px; font-weight: 700; animation: pt-pop 0.35s cubic-bezier(.3, 1.6, .5, 1); }
+.dk-bub.typing { background: rgba(243, 230, 207, 0.25); color: var(--wool); animation: dk-typing 1s ease-in-out infinite; }
+@keyframes dk-typing { 50% { opacity: 0.4; } }
+
+.dk-vote { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.dk-cand {
+  appearance: none;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 96px;
+  padding: 10px 6px;
+  border-radius: var(--r-md);
+  border: 2px solid rgba(243, 230, 207, 0.2);
+  background: rgba(20, 8, 6, 0.55);
+  color: var(--wool);
+  font: inherit;
+  position: relative;
+}
+button.dk-cand { cursor: pointer; }
+button.dk-cand:hover:not(:disabled) { border-color: var(--tea); transform: translateY(-2px); }
+.dk-cand:disabled { opacity: 0.5; cursor: default; }
+.dk-cand .pface { --s: 56px; }
+.dk-cand .nm { font-weight: 700; font-size: 0.82rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dk-cand.picked { border-color: var(--danger); background: rgba(224, 71, 60, 0.18); }
+.dk-cand.picked::after { content: "🫵"; position: absolute; top: -12px; inset-inline-end: -6px; font-size: 1.4rem; }
+.dk-cand.caught { border-color: var(--danger); box-shadow: 0 0 24px rgba(224, 71, 60, 0.5); }
+.dk-cnt { font-size: 0.8rem; color: var(--tea); font-weight: 700; }
+.dk-tag { font-size: 0.72rem; background: var(--danger); color: #fff; padding: 0 8px; border-radius: 99px; }
+.dk-caught { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.dk-bigface { --s: 90px; box-shadow: 0 0 0 4px var(--danger), 0 0 30px rgba(224, 71, 60, 0.6); animation: pt-pop 0.6s cubic-bezier(.3, 1.6, .5, 1); }
+.dk-opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.dk-word-reveal { margin: 0; font-size: 1.15rem; }
+.dk-word-reveal b { font-family: var(--font-display); font-weight: 400; font-size: 2rem; color: var(--tea); }
+.dk-over { max-width: 520px; }
