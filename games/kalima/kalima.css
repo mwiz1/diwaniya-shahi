@@ -1,0 +1,24 @@
+/* كلمة وحدة */
+.kl { width: min(100%, 640px); display: grid; gap: 14px; justify-items: center; text-align: center; }
+.kl-head { display: flex; justify-content: space-between; width: 100%; align-items: center; }
+.kl-team { background: var(--mint); color: var(--ink); font-weight: 700; padding: 2px 12px; border-radius: 99px; font-size: 0.9rem; }
+.kl-guesser { display: flex; align-items: center; gap: 10px; }
+.kl-gf { --s: 48px; box-shadow: 0 0 0 3px var(--tea), 0 0 18px rgba(232, 155, 42, 0.6); }
+.kl-word { display: grid; justify-items: center; min-width: 240px; padding: 10px 26px 16px; border-radius: var(--r-lg); background: linear-gradient(180deg, #FFFAEE, #EDDDBD); color: var(--ink); box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--gold), 0 16px 30px rgba(0, 0, 0, 0.5); animation: pt-pop 0.5s cubic-bezier(.3, 1.6, .5, 1); }
+.kl-word small { color: #6a4a44; font-weight: 700; }
+.kl-word b { font-family: var(--font-display); font-weight: 400; font-size: 2.6rem; line-height: 1.15; color: var(--sadu); }
+.kl-word.hidden { background: #6E1F21 var(--sadu-pattern) center / 60px auto; min-height: 110px; place-content: center; }
+.kl-word.hidden span { font-family: var(--font-display); font-size: 3rem; color: var(--wool); background: rgba(30, 10, 11, 0.8); width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; }
+.kl-word.ok { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--mint), 0 0 40px rgba(93, 179, 134, 0.5); }
+.kl-word.bad { box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px var(--danger), 0 0 40px rgba(224, 71, 60, 0.4); }
+.kl-status { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.kl-clues { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.kl-clue { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 110px; padding: 10px 14px 8px; border-radius: var(--r-md); background: var(--wool); color: var(--ink); box-shadow: 0 0 0 2px var(--ink), 0 8px 16px rgba(0, 0, 0, 0.4); animation: kl-in 0.45s calc(var(--i) * 90ms) cubic-bezier(.2, 1.3, .4, 1) both; }
+@keyframes kl-in { from { opacity: 0; transform: translateY(20px) rotate(-6deg); } }
+.kl-t { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; }
+.kl-by { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 700; color: #6a4a44; }
+.kl-f { --s: 20px; }
+.kl-clue.gone { background: #D8CDB8; opacity: 0.75; }
+.kl-clue.gone .kl-t { text-decoration: line-through; text-decoration-color: var(--danger); text-decoration-thickness: 3px; }
+.kl-x { position: absolute; top: -10px; inset-inline-end: -6px; background: var(--danger); color: #fff; font-size: 0.7rem; font-weight: 700; padding: 0 8px; border-radius: 99px; rotate: 6deg; }
+.kl-over { max-width: 520px; }

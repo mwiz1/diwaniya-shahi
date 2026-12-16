@@ -1,0 +1,15 @@
+const { Kalima, same } = require('../games/kalima/game.js');
+const { fakeClock, advance, assert, autoplay } = require('./party-helpers.js');
+assert(same('الكبسة', 'كبسه') && same('رز', 'رز') && !same('رز', 'لحم'), 'المقارنة');
+const g = new Kalima(() => {}); fakeClock(g);
+['a', 'b', 'c', 'd'].forEach((x) => g.addPlayer(x, x, x));
+g.apply('a', { op: 'start' });
+const G = g.guesser; const gv = g.givers();
+assert(g.view(G).word === null && g.view(gv[0]).word === g.word, 'اللي يخمّن ما يشوف الكلمة');
+assert(g.apply(gv[0], { op: 'clue', text: 'ثلاث كلمات هنا' }) !== null, 'كلمة وحدة بس');
+g.apply(gv[0], { op: 'clue', text: 'حار' }); g.apply(gv[1], { op: 'clue', text: 'الحار' }); g.apply(gv[2], { op: 'clue', text: 'رمل' });
+assert(g.phase === 'guess' && g.cancelled[gv[0]] && g.cancelled[gv[1]] && !g.cancelled[gv[2]], 'المتشابه ينشال');
+const vv = g.view(G); assert(vv.clues.filter((x) => x.t).length === 1, 'يشوف الصالحة بس');
+g.apply(G, { op: 'guess', text: g.word });
+assert(g.result.right && g.scores[G] === 2 && g.scores[gv[2]] === 1 && !g.scores[gv[0]], 'النقاط');
+autoplay(g); assert(g.phase === 'over', 'تخلص');
