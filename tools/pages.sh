@@ -7,4 +7,5 @@ node tools/page.js kadhab "كذّاب" game.js ui.js
 node tools/page.js dakheel "مين الدخيل؟" ../../assets/words.js game.js ui.js
 node tools/page.js rasm "ارسم وخمّن" ../../assets/words.js game.js ui.js
 node tools/page.js mafia "المافيا" game.js ui.js
+node tools/page.js mawja "على الموجة" game.js ui.js
 true

@@ -1,0 +1,14 @@
+const { Mawja, pointsFor } = require('../games/mawja/game.js');
+const { fakeClock, advance, assert, autoplay } = require('./party-helpers.js');
+assert(pointsFor(0) === 4 && pointsFor(10) === 3 && pointsFor(30) === 0, 'النقاط حسب القرب');
+const g = new Mawja(() => {}); fakeClock(g);
+g.addPlayer('a', 'أ', '1'); g.addPlayer('b', 'ب', '2'); g.addPlayer('c', 'بوت', '3', true);
+g.apply('a', { op: 'start' });
+const ps = g.psychic, o = ps === 'a' ? 'b' : 'a';
+assert(g.view(ps).target != null && g.view(o).target === null, 'العرّاف بس يشوف النقطة');
+g.apply(ps, { op: 'clue', text: 'شاهي' });
+g.apply(o, { op: 'guess', v: g.target, lock: true });
+g.apply('c', { op: 'guess', v: (g.target + 50) % 100, lock: true });
+assert(g.phase === 'reveal' && g.gains[o] === 4, 'تخمين بالضبط = ٤');
+assert(g.gains[ps] === 2 || g.gains[ps] === 3, 'العرّاف ياخذ المتوسط');
+autoplay(g); assert(g.phase === 'over', 'تخلص');

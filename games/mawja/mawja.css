@@ -1,0 +1,20 @@
+/* على الموجة */
+.mw { width: min(100%, 640px); display: grid; gap: 14px; justify-items: center; text-align: center; }
+.mw-status { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.mw-dialbox { width: 100%; display: grid; gap: 2px; }
+.mw-dial { width: 100%; height: auto; display: block; filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.5)); touch-action: none; }
+.mw-dial.drag { cursor: grab; }
+.mw-needle { transition: transform 0.1s; }
+.mw-labels { direction: ltr; display: flex; justify-content: space-between; gap: 10px; padding: 0 2%; }
+.mw-l { font-family: var(--font-display); font-size: clamp(1.1rem, 4vw, 1.5rem); padding: 2px 14px; border-radius: 99px; }
+.mw-l.a { background: #2F6B9A; color: #fff; }
+.mw-l.b { background: var(--sadu); color: var(--wool); }
+.mw-cluebox { display: grid; justify-items: center; background: var(--wool); color: var(--ink); padding: 6px 22px 10px; border-radius: var(--r-lg); box-shadow: 0 0 0 3px var(--ink), 0 12px 24px rgba(0, 0, 0, 0.4); animation: pt-pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
+.mw-cluebox small { color: #6a4a44; font-weight: 700; }
+.mw-cluebox b { font-family: var(--font-display); font-weight: 400; font-size: 2rem; line-height: 1.2; }
+.mw-holder { width: 100%; }
+.mw-gains { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.mw-gain { display: inline-flex; align-items: center; gap: 6px; background: rgba(20, 8, 6, 0.6); border-radius: 99px; padding: 3px 12px 3px 4px; font-weight: 700; animation: pt-pop 0.4s cubic-bezier(.3, 1.6, .5, 1); }
+.mw-gain.hi { background: var(--mint); color: var(--ink); }
+.mw-gf { --s: 26px; }
+.mw-over { max-width: 520px; }
