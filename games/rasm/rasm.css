@@ -1,0 +1,42 @@
+/* ارسم وخمّن */
+.rs { width: min(100%, 760px); display: grid; gap: 12px; justify-items: center; }
+.rs-status { margin: 0; font-weight: 700; font-size: 1.1rem; text-align: center; }
+.rs-myword { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; color: var(--tea); }
+.rs-hint { font-family: var(--font-code); font-size: 1.6rem; letter-spacing: 0.25em; color: var(--tea); direction: rtl; }
+.rs-word-reveal { margin: 0; font-size: 1.1rem; }
+.rs-word-reveal b { font-family: var(--font-display); font-weight: 400; font-size: 2.2rem; color: var(--tea); }
+.rs-board {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 62vh;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  box-shadow: 0 0 0 3px var(--ink), 0 0 0 7px #7A4A2A, 0 0 0 10px var(--ink), 0 20px 40px rgba(0, 0, 0, 0.5);
+  background: #FFF8EC;
+  touch-action: none;
+}
+.rs-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+.rs-board.can { cursor: crosshair; }
+.rs-tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 14px; }
+.rs-colors, .rs-widths { display: flex; gap: 6px; align-items: center; }
+.rs-col { appearance: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(243, 230, 207, 0.4); background: var(--c); cursor: pointer; }
+.rs-col.on { box-shadow: 0 0 0 3px var(--tea); transform: scale(1.12); }
+.rs-w { appearance: none; width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(243, 230, 207, 0.3); background: rgba(20, 8, 6, 0.5); cursor: pointer; display: grid; place-items: center; }
+.rs-w::after { content: ""; width: var(--s); height: var(--s); border-radius: 50%; background: var(--wool); }
+.rs-w.on { border-color: var(--tea); }
+.rs-erase { appearance: none; width: 38px; height: 38px; border-radius: 50%; border: 2px solid rgba(243, 230, 207, 0.3); background: rgba(20, 8, 6, 0.5); cursor: pointer; font-size: 1.1rem; }
+.rs-erase.on { border-color: var(--tea); }
+.rs-act { appearance: none; border: 2px solid rgba(243, 230, 207, 0.3); background: rgba(20, 8, 6, 0.5); color: var(--wool); border-radius: 99px; padding: 6px 14px; min-height: 38px; font-weight: 700; cursor: pointer; }
+.rs-under { display: grid; gap: 10px; justify-items: center; width: 100%; }
+.rs-guess { width: min(100%, 520px); }
+.rs-chat { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 100%; }
+.rs-chat li { background: rgba(20, 8, 6, 0.6); border-radius: 99px; padding: 2px 12px; font-size: 0.9rem; animation: pt-pop 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+.rs-chat li.ok { background: var(--mint); color: var(--ink); }
+.rs-chat li.close { border: 1.5px solid var(--gold); }
+.rs-close { color: var(--gold); font-weight: 700; }
+.rs-choices { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding: 30px 0; }
+.rs-choices .btn { font-size: 1.3rem; min-width: 140px; }
+.rs-wait { display: grid; justify-items: center; padding: 30px 0; }
+.rs-bigface { --s: 100px; animation: pt-float 3s ease-in-out infinite; }
+.rs-players .pface { --s: 42px; }
+.rs-over { max-width: 520px; }

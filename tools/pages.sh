@@ -1,0 +1,9 @@
+#!/bin/bash
+# يعيد بناء صفحات كل الألعاب اللي على الإطار المشترك
+cd "$(dirname "$0")/.."
+node tools/page.js sinjim "سين جيم" questions.js game.js ui.js
+node tools/page.js shayeb "الشايب" game.js ui.js
+node tools/page.js kadhab "كذّاب" game.js ui.js
+node tools/page.js dakheel "مين الدخيل؟" ../../assets/words.js game.js ui.js
+node tools/page.js rasm "ارسم وخمّن" ../../assets/words.js game.js ui.js
+true

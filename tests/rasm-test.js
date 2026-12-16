@@ -1,0 +1,17 @@
+const { Rasm, lev } = require('../games/rasm/game.js');
+const { fakeClock, advance, assert, autoplay } = require('./party-helpers.js');
+const g = new Rasm(() => {}); fakeClock(g);
+g.addPlayer('a', 'أ', '1'); g.addPlayer('b', 'ب', '2'); g.addPlayer('c', 'بوت', '3', true);
+g.apply('a', { op: 'start' });
+assert(g.drawers.length === 2 && !g.drawers.includes('c'), 'البوت ما يرسم');
+const d = g.drawer, o = d === 'a' ? 'b' : 'a';
+assert(g.view(d).choices.length === 3 && g.view(o).choices === null, 'الاختيارات للرسام بس');
+g.apply(d, { op: 'pick', word: g.choices[0] });
+assert(g.phase === 'draw' && g.view(o).word === null && g.view(o).hint, 'الباقين يشوفون تلميح بس');
+assert(g.addInk(d, { t: 'l', k: 1, q: 0, c: 1, w: 1, p: [1, 2, 3, 4] }) && !g.addInk(o, { t: 'l', k: 1, q: 1, p: [1, 2] }), 'الرسام بس يرسم');
+g.apply(o, { op: 'guess', text: 'ال' + g.word });
+assert(g.guessed[o] >= 10, 'التخمين الصح (مع «ال»)');
+assert(g.scores[d] === 4, 'الرسام ياخذ ٤');
+assert(lev('كبسه', 'كبسة') <= 1, 'قريب');
+autoplay(g);
+assert(g.phase === 'over', 'تخلص');

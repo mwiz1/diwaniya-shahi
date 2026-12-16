@@ -25,7 +25,7 @@ const html = `<!doctype html>
     // مكتبة الاتصال (PeerJS 1.5.4) محفوظة داخل الموقع. إذا انقطع تحميلها نعيد المحاولة ٣ مرات
     window.loadPeer = function (n) {
       var s = document.createElement('script');
-      s.src = '../../core/vendor/peerjs.min.js' + (n ? '?retry=' + n : '');
+      s.src = '../../core/vendor/peerjs.min.js?v=154' + (n ? '&retry=' + n : '');
       s.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
       s.onerror = function () { if (n < 3) setTimeout(function () { window.loadPeer(n + 1); }, 1200 * (n + 1)); };
       document.head.appendChild(s);
