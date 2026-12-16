@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>المافيا — ديوانية شاهي</title>
+  <meta name="theme-color" content="#140906">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🫖</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans+Arabic:wght@400;500;700&family=Lalezar&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../assets/base.css?v=4">
+  <link rel="stylesheet" href="../../assets/faces.css?v=2">
+  <link rel="stylesheet" href="../../core/party.css?v=71965">
+  <link rel="stylesheet" href="mafia.css?v=71965">
+</head>
+<body>
+  <script>
+    // مكتبة الاتصال (PeerJS 1.5.4) محفوظة داخل الموقع. إذا انقطع تحميلها نعيد المحاولة ٣ مرات
+    window.loadPeer = function (n) {
+      var s = document.createElement('script');
+      s.src = '../../core/vendor/peerjs.min.js?v=154' + (n ? '&retry=' + n : '');
+      s.integrity = 'sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR';
+      s.onerror = function () { if (n < 3) setTimeout(function () { window.loadPeer(n + 1); }, 1200 * (n + 1)); };
+      document.head.appendChild(s);
+    };
+    window.loadPeer(0);
+  </script>
+  <script src="../../assets/faces.js?v=2"></script>
+  <script src="../../core/base.js?v=71965"></script>
+  <script src="../../core/net.js?v=71965"></script>
+  <script src="../../core/party.js?v=71965"></script>
+  <script src="../../core/cards.js?v=71965"></script>
+  <script src="game.js?v=71965"></script>
+  <script src="ui.js?v=71965"></script>
+</body>
+</html>
