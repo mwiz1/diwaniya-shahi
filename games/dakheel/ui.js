@@ -67,7 +67,7 @@
   function render(v, c, prev) {
     if (v.phase === 'over') return renderOver(v, c, prev);
     const newRound = !prev || prev.round !== v.round;
-    if (newRound) { peek = false; c.sfx('shuffle'); c.drop('clue-'); }
+    if (newRound) { peek = false; c.sfx('shuffle'); c.drop('clue-'); if (prev && prev.phase !== 'lobby') c.intro('خذ دورك السري', `الجولة ${c.ar(v.round)}`); }
     if (v.current === v.me && (!prev || prev.current !== v.me)) { c.sfx('pop'); c.buzz(30); }
     if (v.phase !== (prev && prev.phase)) {
       if (v.phase === 'vote') c.sfx('drum');
@@ -144,7 +144,7 @@
     <p class="pt-src">الفكرة من ألعاب الحفلات المعروفة عالميًا مثل «Spyfall» و«Undercover» و«Chameleon»، بقوانين مبسطة.</p>`;
 
   window.Party.game({
-    id: 'dakheel',
+    id: 'dakheel', goal: 'واحد منكم دخيل… اكشفوه',
     title: 'مين الدخيل؟',
     tagline: 'الكل يعرف الكلمة إلا واحد. اكشفوه قبل يكشفها.',
     icon: 'dakheel',

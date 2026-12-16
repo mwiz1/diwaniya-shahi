@@ -86,18 +86,20 @@
     stopAmbient();
     const a = audio(); if (!a) return;
     if (kind === 'wind') {
-      const n = noise(0, 1, { type: 'bandpass', f: 380, q: 0.6, vol: 0.035, attack: 1.5, loop: true });
+      const n = noise(0, 1, { type: 'bandpass', f: 320, q: 0.5, vol: 0.018, attack: 2.5, loop: true });
       ambient = { stop() { if (n) { n.g.gain.setTargetAtTime(0.0001, a.currentTime, 0.4); n.src.stop(a.currentTime + 1.6); } } };
     } else {
-      const n = noise(0, 1, { type: 'lowpass', f: 260, vol: 0.05, attack: 1.2, loop: true });
+      // نار هادية: همس دافي واطي، وطقطقة خفيفة متباعدة (مو صوت مزعج)
+      const n = noise(0, 1, { type: 'lowpass', f: 170, q: 0.5, vol: 0.022, attack: 2.5, loop: true });
       let alive = true;
       const crackle = () => {
         if (!alive || muted()) return;
-        noise(0, 0.03 + Math.random() * 0.05, { type: 'highpass', f: 1500 + Math.random() * 2500, vol: 0.03 + Math.random() * 0.06, attack: 0.002 });
-        setTimeout(crackle, 80 + Math.random() * 600);
+        const big = Math.random() < 0.15;
+        noise(0, big ? 0.07 : 0.035, { type: 'bandpass', f: 700 + Math.random() * 900, q: 1.2, vol: big ? 0.018 : 0.008 + Math.random() * 0.008, attack: 0.004 });
+        setTimeout(crackle, 350 + Math.random() * 1600);
       };
-      crackle();
-      ambient = { stop() { alive = false; if (n) { n.g.gain.setTargetAtTime(0.0001, a.currentTime, 0.4); n.src.stop(a.currentTime + 1.6); } } };
+      setTimeout(crackle, 1200);
+      ambient = { stop() { alive = false; if (n) { n.g.gain.setTargetAtTime(0.0001, a.currentTime, 0.5); n.src.stop(a.currentTime + 2); } } };
     }
   }
   function stopAmbient() { if (ambient) { ambient.stop(); ambient = null; } }

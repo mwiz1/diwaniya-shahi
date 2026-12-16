@@ -22,7 +22,7 @@
   function render(v, c, prev) {
     if (v.phase === 'over') return renderOver(v, c, prev);
     const me = v.me, isG = v.guesser === me;
-    if (!prev || prev.turnN !== v.turnN) c.drop('kl-');
+    if (!prev || prev.turnN !== v.turnN) { c.drop('kl-'); if (prev && prev.phase !== 'lobby') c.intro('يخمّن الحين', isG ? 'أنت!' : c.name(v.guesser)); }
     if (v.phase === 'result' && (!prev || prev.phase !== 'result')) c.sfx(v.result.right ? 'win' : 'lose');
     if (v.phase === 'guess' && (!prev || prev.phase !== 'guess')) c.sfx('reveal');
     const head = c.h('div', { class: 'kl-head' },
@@ -76,5 +76,5 @@
     <p>السر: لا تكتب أوضح تلميحة! لأن غيرك بيكتبها، وتنشال الثنتين 😄</p>
     <p class="pt-src">مستوحاة من ألعاب التلميحات التعاونية مثل «Just One»، بكلمات من عندنا.</p>`;
 
-  window.Party.game({ id: 'kalima', title: 'كلمة وحدة', tagline: 'ساعدوا صاحبكم يعرف الكلمة بتلميحة وحدة. والمتشابه ينشال!', icon: 'kalima', Game: Kalima, settings: SETTINGS, rules: RULES, render, tickSound: false });
+  window.Party.game({ id: 'kalima', goal: 'ساعدوا صاحبكم يعرف الكلمة', title: 'كلمة وحدة', tagline: 'ساعدوا صاحبكم يعرف الكلمة بتلميحة وحدة. والمتشابه ينشال!', icon: 'kalima', Game: Kalima, settings: SETTINGS, rules: RULES, render, tickSound: false });
 })();

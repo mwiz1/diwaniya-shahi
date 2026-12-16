@@ -78,7 +78,7 @@
     if (v.phase === 'over') return renderOver(v, c, prev);
     const me = v.me;
     const isPsy = v.psychic === me;
-    if (!prev || prev.turnN !== v.turnN) { local = 50; c.drop('mw-'); }
+    if (!prev || prev.turnN !== v.turnN) { local = 50; c.drop('mw-'); if (prev && prev.phase !== 'lobby') c.intro('العرّاف الحين', isPsy ? 'أنت!' : c.name(v.psychic)); }
     if (v.phase === 'reveal' && (!prev || prev.phase !== 'reveal')) { c.sfx('reveal'); const g = v.gains[me]; if (g >= 3) setTimeout(() => c.sfx('win'), 500); }
     if (isPsy && v.phase === 'clue' && (!prev || prev.phase !== 'clue' || prev.turnN !== v.turnN)) { c.sfx('pop'); c.buzz(30); }
     const head = c.h('p', { class: 'pt-kicker', text: `الدور ${c.ar(v.turnN)} من ${c.ar(v.turns)} · العرّاف: ${c.name(v.psychic)}` });
@@ -135,5 +135,5 @@
     <p>البوتات تخمّن بس، وما تكون العرّاف.</p>
     <p class="pt-src">مستوحاة من فكرة ألعاب «المقياس» مثل «Wavelength»، بمقاييس وكلام من عندنا.</p>`;
 
-  window.Party.game({ id: 'mawja', title: 'على الموجة', tagline: 'لمّح بكلمة، وخلّ الشلة يحطون المؤشر على النقطة السرية.', icon: 'mawja', Game: Mawja, settings: SETTINGS, rules: RULES, render, tickSound: false });
+  window.Party.game({ id: 'mawja', goal: 'لمّح بكلمة ولقّوا النقطة', title: 'على الموجة', tagline: 'لمّح بكلمة، وخلّ الشلة يحطون المؤشر على النقطة السرية.', icon: 'mawja', Game: Mawja, settings: SETTINGS, rules: RULES, render, tickSound: false });
 })();

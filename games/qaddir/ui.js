@@ -8,7 +8,7 @@
     if (v.phase === 'over') return renderOver(v, c, prev);
     const me = v.me;
     const newQ = !prev || prev.qi !== v.qi;
-    if (newQ) { c.drop('qd-'); c.sfx('flip'); }
+    if (newQ) { c.drop('qd-'); c.sfx('flip'); if (prev && prev.phase !== 'lobby' && v.qi === v.n - 1) c.intro('قدّرها زين', 'السؤال الأخير!'); }
     if (v.phase === 'result' && (!prev || prev.phase !== 'result')) { c.sfx('reveal'); const mine = v.ranks.find((x) => x.id === me); if (mine && mine.pts >= 3) setTimeout(() => c.sfx('win'), 600); }
     const card = c.h('div', { class: 'jm-card qd-card' + (newQ ? ' enter' : '') }, c.h('small', { text: `سؤال ${c.ar(v.qi + 1)} من ${c.ar(v.n)}` }), c.h('p', { text: v.q }));
     let body;
@@ -55,5 +55,5 @@
     <p>تقدر تكتب الأرقام بالعربي أو بالإنجليزي، والكسور بالفاصلة.</p>
     <p class="pt-src">الأجوبة من مصادر عامة معروفة. بعضها تقريبي ومكتوب كذا في السؤال.</p>`;
 
-  window.Party.game({ id: 'qaddir', title: 'قدّرها', tagline: 'أسئلة جوابها رقم. الأقرب ياخذ النقاط.', icon: 'sidq', Game: Qaddir, settings: SETTINGS, rules: RULES, render, tickSound: false });
+  window.Party.game({ id: 'qaddir', goal: 'الأقرب للرقم يفوز', title: 'قدّرها', tagline: 'أسئلة جوابها رقم. الأقرب ياخذ النقاط.', icon: 'sidq', Game: Qaddir, settings: SETTINGS, rules: RULES, render, tickSound: false });
 })();

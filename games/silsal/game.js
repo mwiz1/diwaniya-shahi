@@ -43,7 +43,10 @@
       const k = this.chainOf(id, this.step);
       this.chains[k][this.step] = Object.assign({ by: id }, entry);
       this.done[id] = true;
-      if (this.who().every((x) => this.done[x])) this.fillAndNext();
+      if (this.who().every((x) => this.done[x])) {
+        // الكل سلّم: ننتظر ثانيتين عشان اللي يعدّل يلحق، وبعدين نكمل
+        if (this.deadline - this.now() > 2500) this.setTimer(2500);
+      }
     }
 
     fillAndNext() {
@@ -68,7 +71,7 @@
       }
       if (this.phase !== 'work') return 'استنى.';
       if (!this.order.includes(p.id)) return 'تدخل الجولة الجاية.';
-      if (this.done[p.id]) return 'سلّمت خلاص.';
+      // تقدر تعدّل اللي سلّمته لين تخلص الخطوة (مثل اللعبة الأصلية)
       const t = this.typeAt(this.step);
       if (m.op === 'text' && (t === 'write' || t === 'describe')) {
         const text = clean(m.text, 60);

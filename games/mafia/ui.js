@@ -56,7 +56,8 @@
     if (v.phase === 'over') return renderOver(v, c, prev);
     if (!prev || prev.phase === 'lobby') flipped = false;
     if (prev && prev.phase !== v.phase) {
-      if (v.phase === 'night') c.sfx('night');
+      if (v.phase === 'night') { c.sfx('night'); c.intro('الحارة نايمة… والمافيا صاحين', `الليلة ${c.ar(v.night)} 🌙`); }
+      if (v.phase === 'day') c.intro('تناقشوا وصوّتوا', 'النهار ☀️');
       if (v.phase === 'dawn') { c.sfx('day'); setTimeout(() => c.sfx(v.news.killed ? 'drum' : 'win'), 500); }
       if (v.phase === 'verdict') c.sfx('drum');
     }
@@ -159,7 +160,7 @@
     <p class="pt-src">قوانين «المافيا» المشهورة (وتُعرف أيضًا بـ«Werewolf»)، بالأدوار الأساسية.</p>`;
 
   window.Party.game({
-    id: 'mafia',
+    id: 'mafia', goal: 'في الحارة مافيا مندسّين',
     title: 'المافيا',
     tagline: 'أدوار سرية، والجوال هو الراوي. الليل للمافيا والنهار للتصويت.',
     icon: 'mafia',

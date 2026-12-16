@@ -25,6 +25,7 @@
     const q = v.q;
     const reveal = v.phase === 'reveal';
     if (newQ) c.sfx('flip');
+    if (newQ && prev && prev.phase !== 'lobby' && v.qi === v.n - 1) c.intro('ركّز زين', 'السؤال الأخير!');
     if (reveal && (!prev || prev.phase !== 'reveal')) {
       if (v.mine === v.ans) { c.sfx('right'); c.buzz(30); }
       else if (v.mine != null) { c.sfx('wrong'); c.buzz([40, 60, 40]); }
@@ -105,7 +106,7 @@
     <p class="pt-src">الأسئلة مكتوبة من معلومات عامة ومراجعة من موسوعات ومواقع رسمية. إذا لقيت جواب تشوفه غلط، قل لنا ونعدّله.</p>`;
 
   window.Party.game({
-    id: 'sinjim',
+    id: 'sinjim', goal: 'جاوب صح وأسرع من الشلة',
     title: 'سين جيم',
     tagline: 'أسئلة من كل باب. جاوب صح وأسرع من الشلة.',
     icon: 'sinjim',

@@ -1,0 +1,73 @@
+/* الطابع الجديد للألعاب القديمة (الدجل والبلوت): نفس شكل الألعاب الجديدة داخل الديوانية */
+body {
+  background: #140906;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: -20px;
+  z-index: -2;
+  background:
+    radial-gradient(80% 60% at 50% 40%, rgba(20, 8, 5, 0.5), rgba(12, 5, 3, 0.88) 75%),
+    url("art/inside.webp") center / cover no-repeat;
+  filter: blur(3px) saturate(1.05);
+}
+@media (max-aspect-ratio: 4/5) {
+  body::before { background-image: radial-gradient(80% 60% at 50% 40%, rgba(20, 8, 5, 0.5), rgba(12, 5, 3, 0.88) 75%), url("art/inside-tall.webp"); }
+}
+/* ستارة الدخول من المنيو */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: #07040C;
+  pointer-events: none;
+  z-index: 200;
+  animation: skin-veil 0.6s ease-out both;
+}
+@keyframes skin-veil { to { opacity: 0; visibility: hidden; } }
+
+#screen-home .sadu-band, #screen-wait .sadu-band { display: none; }
+
+.back-link {
+  display: inline-block;
+  color: var(--wool);
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 1.5px solid rgba(243, 230, 207, 0.3);
+  background: rgba(20, 8, 6, 0.5);
+  margin-top: 6px;
+}
+.back-link:hover { border-color: var(--wool); }
+
+.home-hero h1 {
+  color: #F7E3B8;
+  text-shadow: 0 0 26px rgba(232, 155, 42, 0.4), 0 4px 0 #5A1A1A, 0 9px 18px rgba(0, 0, 0, 0.6);
+  animation: skin-rise 1s cubic-bezier(.2, .7, .2, 1) both;
+}
+.home-hero p { color: #E6D3B3; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8); }
+@keyframes skin-rise { from { opacity: 0; translate: 0 16px; } }
+
+/* البطاقة الفاتحة صارت شفافة على المشهد مثل الألعاب الجديدة */
+.panel {
+  background: transparent;
+  color: var(--wool);
+  box-shadow: none;
+  padding: 0;
+}
+.panel label { color: var(--wool-dim); }
+.panel input {
+  background: rgba(20, 8, 6, 0.7);
+  color: var(--wool);
+  border: 2px solid rgba(232, 176, 74, 0.45);
+  font-weight: 700;
+}
+.panel input::placeholder { color: rgba(243, 230, 207, 0.5); }
+.panel input:focus { border-color: var(--tea); }
+.panel .btn-ghost { color: var(--wool); border-color: rgba(243, 230, 207, 0.35); }
+.or { color: var(--wool-dim); }
+.or::before, .or::after { border-top-color: rgba(243, 230, 207, 0.25); }
+.form-msg { color: #FFB4A8; font-weight: 700; }
+.text-btn { color: var(--wool-dim); }
+.text-btn:hover { color: var(--wool); }

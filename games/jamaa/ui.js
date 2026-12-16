@@ -7,7 +7,7 @@
     if (v.phase === 'over') return renderOver(v, c, prev);
     const me = v.me;
     const newQ = !prev || prev.qi !== v.qi;
-    if (newQ) { c.drop('jm-'); c.sfx('flip'); }
+    if (newQ) { c.drop('jm-'); c.sfx('flip'); if (prev && prev.phase !== 'lobby' && v.qi === v.n - 1) c.intro('وش بيقولون؟', 'السؤال الأخير!'); }
     if (v.phase === 'result' && (!prev || prev.phase !== 'result')) {
       const myG = v.groups.find((g) => g.ids.includes(me));
       c.sfx(myG && myG.win ? 'win' : v.cap === me ? 'lose' : 'reveal');
@@ -62,5 +62,5 @@
     <p>نحاول نجمع الأجوبة اللي كتابتها تختلف شوي (مثل «الكبسة» و«كبسه»). بس اكتبوا الجواب ببساطة عشان ينحسب مع الجماعة.</p>
     <p class="pt-src">مستوحاة من فكرة «Herd Mentality»، بأسئلة من عندنا.</p>`;
 
-  window.Party.game({ id: 'jamaa', title: 'مع الجماعة', tagline: 'جاوب مثل أغلب الشلة، ولا تلبس الطاقية 🧢', icon: 'jamaa', Game: Jamaa, settings: SETTINGS, rules: RULES, render, tickSound: false });
+  window.Party.game({ id: 'jamaa', goal: 'جاوب مثل أغلب الشلة', title: 'مع الجماعة', tagline: 'جاوب مثل أغلب الشلة، ولا تلبس الطاقية 🧢', icon: 'jamaa', Game: Jamaa, settings: SETTINGS, rules: RULES, render, tickSound: false });
 })();

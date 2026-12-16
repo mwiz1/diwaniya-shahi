@@ -140,6 +140,7 @@
     closeSheet(); banner(null);
     $('#pt-room').hidden = true;
     $('.pt-leave').hidden = true;
+    $('#pt-emote').hidden = true;
     show('home');
     $('#home-msg').textContent = msg || '';
     history.replaceState(null, '', location.pathname);
@@ -147,6 +148,45 @@
 
   async function keepAwake() {
     try { if ('wakeLock' in navigator && !S.wake) { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); } } catch (_) {}
+  }
+
+  /* ---------- لحظات سينمائية مشتركة ---------- */
+  let introTimer, introQ = [];
+  // مقدمة مثل الأفلام: شريطين أسود من فوق وتحت، والعنوان في النص
+  function intro(kicker, title) {
+    const el = $('#pt-intro');
+    if (el.classList.contains('on')) { introQ.push([kicker, title]); return; }
+    el.querySelector('.pt-intro-k').textContent = kicker || '';
+    el.querySelector('.pt-intro-t').textContent = title || '';
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    sfx('whoosh');
+    clearTimeout(introTimer);
+    introTimer = setTimeout(() => { el.classList.remove('on'); const n = introQ.shift(); if (n) setTimeout(() => intro(n[0], n[1]), 150); }, REDUCED ? 900 : 2300);
+  }
+  function confetti(items) {
+    if (REDUCED) return;
+    const box = h('div', { class: 'pt-confetti', 'aria-hidden': 'true' });
+    const L = items || ['✨', '🎉', '⭐', '🫖', '🌟'];
+    for (let i = 0; i < 40; i++) {
+      box.append(h('span', { text: L[Math.floor(Math.random() * L.length)], style: `--x:${(Math.random() * 100).toFixed(1)}vw;--t:${(2.2 + Math.random() * 2).toFixed(2)}s;--d:${(Math.random() * 0.9).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg` }));
+    }
+    document.body.append(box);
+    setTimeout(() => box.remove(), 5500);
+  }
+  // تفاعلات سريعة تطير على الشاشة عند الكل
+  const EMOTES = ['😂', '🔥', '😱', '🤔', '👏', '🤥', '☕'];
+  function showEmote(pid, e) {
+    if (!EMOTES.includes(e)) return;
+    const p = S.view && S.view.players.find((x) => x.id === pid);
+    const el = h('div', { class: 'pt-emote-fly', style: `--x:${(10 + Math.random() * 80).toFixed(0)}vw` }, h('span', { class: 'e', text: e }), h('small', { text: p ? p.name : '' }));
+    document.body.append(el);
+    setTimeout(() => el.remove(), 2600);
+  }
+  function sendEmote(e) {
+    if (Date.now() - (S.lastEmote || 0) < 900) return;
+    S.lastEmote = Date.now();
+    if (S.mode === 'host') { broadcast({ t: 'emote', pid: S.me, e }); showEmote(S.me, e); }
+    else if (S.net) S.net.send({ t: 'emote', e });
   }
 
   /* ---------- الصور ---------- */
@@ -228,6 +268,9 @@
       if (!pid) return;
       const err = g.apply(pid, d.m);
       if (err) S.net.send(conn, { t: 'err', msg: err });
+    } else if (d.t === 'emote') {
+      const pid = S.conns.get(conn);
+      if (pid && EMOTES.includes(d.e)) { broadcast({ t: 'emote', pid, e: d.e }); showEmote(pid, d.e); }
     } else if (d.t === 'ink') {
       // خطوط الرسم: تنتقل على طول للكل بدون ما تمر على حالة اللعبة كلها
       const pid = S.conns.get(conn);
@@ -317,6 +360,7 @@
       for (const [k, f] of Object.entries(d.f)) S.faces[k] = window.Faces.clean(f);
       if (S.view) receiveView(S.view, true);
     } else if (d.t === 'ink' && G.drawInk) G.drawInk(d.s, true);
+    else if (d.t === 'emote') showEmote(d.pid, d.e);
   }
 
   function act(m) {
@@ -352,19 +396,24 @@
       S.seenFeed = v.feed.length ? v.feed[v.feed.length - 1].id : 0;
     }
     if (v.phase === 'lobby') {
+      $('#pt-emote').hidden = true;
       show('wait');
       renderWait(v);
     } else {
       show('table');
       keepAwake();
+      $('#pt-emote').hidden = false;
+      const started = !prev || prev.phase === 'lobby';
       try { G.render(v, ctx(v), prev); } catch (e) { console.error(e); }
+      if (started && !sameState) intro(G.goal || 'يلا نبدأ', G.title);
+      if (v.phase === 'over' && prev && prev.phase !== 'over') setTimeout(() => confetti(G.confetti), 300);
     }
   }
 
   function ctx(v) {
     const me = v.players.find((p) => p.id === v.me);
     return {
-      h, ar, act, sfx, buzz, toast, faceOf, pick,
+      h, ar, act, sfx, buzz, toast, faceOf, pick, intro, confetti,
       me, isHost: v.me === v.hostId, mode: S.mode,
       stage: $('#stage'),
       name: (id) => { const p = v.players.find((x) => x.id === id); return p ? p.name : '؟'; },
@@ -539,6 +588,11 @@
           <div id="pt-rules-body"></div>
         </div>
       </div>
+      <div id="pt-intro" class="pt-intro" aria-hidden="true"><div class="pt-intro-bar"></div><div class="pt-intro-text"><span class="pt-intro-k"></span><strong class="pt-intro-t"></strong></div><div class="pt-intro-bar"></div></div>
+      <div id="pt-emote" class="pt-emote" hidden>
+        <div id="pt-emotes" class="pt-emotes" hidden></div>
+        <button id="pt-emote-btn" class="pt-emote-btn" type="button" aria-label="تفاعل">😄</button>
+      </div>
       <div id="pt-toast" class="pt-toast" role="status" aria-live="polite"></div>
       <div id="pt-veil" class="pt-veil" aria-hidden="true"></div>`);
     document.title = G.title + ' — ديوانية شاهي';
@@ -586,6 +640,8 @@
     });
     $('#btn-start').addEventListener('click', () => { audio(); act({ op: 'start' }); });
     $('#btn-bot').addEventListener('click', addBot);
+    $('#pt-emotes').replaceChildren(...EMOTES.map((e) => h('button', { type: 'button', class: 'pt-em', 'aria-label': 'تفاعل ' + e, onclick: () => { sendEmote(e); $('#pt-emotes').hidden = true; } }, e)));
+    $('#pt-emote-btn').addEventListener('click', () => { $('#pt-emotes').hidden = !$('#pt-emotes').hidden; });
     const syncSound = () => { $('#pt-sound').textContent = muted() ? '🔇' : '🔊'; };
     syncSound();
     $('#pt-sound').addEventListener('click', () => { store.set('diwaniya.mute', !muted()); syncSound(); });

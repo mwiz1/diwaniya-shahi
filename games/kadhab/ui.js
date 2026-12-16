@@ -148,7 +148,7 @@
     <p class="pt-src">هذي نفس فكرة اللعبة العالمية المعروفة بأسماء مثل «Cheat» و«I Doubt It».</p>`;
 
   window.Party.game({
-    id: 'kadhab',
+    id: 'kadhab', goal: 'خلّص ورقك… بالصدق أو بالكذب',
     title: 'كذّاب',
     tagline: 'نزّل ورقك مقلوب وقل وش هو. صادق ولا تكذب؟',
     icon: 'kadhab',

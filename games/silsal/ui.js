@@ -22,6 +22,18 @@
   }
   const view = (c, ink) => { const cv = c.h('canvas', { class: 'sl-canvas', width: '1000', height: '750' }); paint(cv, ink); return c.h('div', { class: 'sl-board' }, cv); };
 
+  // اللي قاعد يشتغل عليه الحين: إذا خلص الوقت نسلّمه لحاله عشان ما يضيع
+  const W = { key: null, get: null, sent: false, editing: false };
+  setInterval(() => {
+    const P = window.Party && window.Party.state;
+    if (!P || !P.view || P.view.phase !== 'work' || !W.get || W.sent) return;
+    const left = P.deadline - Date.now();
+    if (left > 0 && left < 1600) {
+      const m = W.get();
+      if (m && W.act) { W.sent = true; W.act(m); }
+    }
+  }, 250);
+
   // لوح الرسم المحلي: نرسل الرسمة كاملة لما يضغط «سلّم»
   function pad(c, key) {
     return c.keep(key, () => {
@@ -40,6 +52,7 @@
         g.beginPath(); g.moveTo(cur.p[n - 2], cur.p[n - 1] * 0.75); g.lineTo(x, y * 0.75); g.stroke();
       });
       const end = () => { cur = null; };
+      W.drawGet = () => ({ op: 'ink', ink: st.ink });
       cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
       const tools = c.h('div', { class: 'rs-tools' },
         c.h('div', { class: 'rs-colors' }, [0, 1, 2, 3, 4, 5, 6, 7].map((i) => c.h('button', { type: 'button', class: 'rs-col' + (i === 0 ? ' on' : ''), style: `--c:${COLORS[i]}`, 'aria-label': 'لون', onclick: (e) => { st.color = i; tools.querySelectorAll('.rs-col, .rs-erase').forEach((b) => b.classList.remove('on')); e.currentTarget.classList.add('on'); } }))),
@@ -48,7 +61,7 @@
         c.h('button', { type: 'button', class: 'rs-act', onclick: () => { st.ink.pop(); paint(cv, st.ink); } }, '↶ تراجع'),
         c.h('button', { type: 'button', class: 'rs-act', onclick: () => { st.ink = []; paint(cv, st.ink); } }, '🗑 امسح'));
       return c.h('div', { class: 'sl-pad' }, c.h('div', { class: 'sl-board can' }, cv), tools,
-        c.h('button', { class: 'btn btn-tea pt-wide', type: 'button', onclick: () => { if (!st.ink.length && !confirm('تسلّم رسمة فاضية؟')) return; c.sfx('pop'); c.act({ op: 'ink', ink: st.ink }); } }, 'سلّم الرسمة'));
+        c.h('button', { class: 'btn btn-tea pt-wide', type: 'button', onclick: () => { if (!st.ink.length && !confirm('تسلّم رسمة فاضية؟')) return; c.sfx('pop'); W.editing = false; c.act({ op: 'ink', ink: st.ink }); } }, 'تم ✓'));
     });
   }
 
@@ -56,8 +69,9 @@
     return c.keep(key, () => {
       const inp = c.h('input', { maxlength: '60', placeholder: ph, autocomplete: 'off' });
       const f = c.h('form', { class: 'pt-input-row sl-form' }, inp, c.h('button', { class: 'btn btn-tea', type: 'submit' }, 'سلّم'));
-      f.addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t) { c.sfx('pop'); c.act({ op: 'text', text: t }); } });
+      f.addEventListener('submit', (e) => { e.preventDefault(); const t = inp.value.trim(); if (t) { c.sfx('pop'); W.editing = false; c.act({ op: 'text', text: t }); } });
       setTimeout(() => inp.focus({ preventScroll: true }), 60);
+      W.textGet = () => { const t = inp.value.trim(); return t ? { op: 'text', text: t } : null; };
       return f;
     });
   }
@@ -68,11 +82,13 @@
 
   function render(v, c, prev) {
     if (v.phase === 'album' || v.phase === 'over') return renderAlbum(v, c, prev);
-    if (!prev || prev.step !== v.step) { c.drop('sl-'); if (prev && prev.phase === 'work') c.sfx('whoosh'); }
+    W.act = c.act;
+    if (!prev || prev.step !== v.step) { W.sent = false; W.editing = false; W.drawGet = W.textGet = null; c.drop('sl-'); if (prev && prev.phase === 'work') c.intro(v.type === 'draw' ? 'الجملة وصلتك، ارسمها' : 'وصلتك رسمة، وش هي؟', v.type === 'draw' ? 'ارسم! ✏️' : 'وصّفها! 💬'); }
     const head = c.h('p', { class: 'pt-kicker', text: `الخطوة ${c.ar(v.step + 1)} من ${c.ar(v.n)}` });
     let body;
     if (v.mine === undefined) body = [c.h('p', { class: 'pt-big', text: 'تتفرج هالجولة 👀' })];
-    else if (v.mine) body = [c.h('p', { class: 'pt-big', text: 'سلّمت ✓' }), c.h('p', { class: 'sl-status' }, 'ننتظر الباقين… ', c.timer())];
+    else if (v.mine && !W.editing) body = [c.h('p', { class: 'pt-big', text: 'سلّمت ✓' }), c.h('p', { class: 'sl-status' }, 'ننتظر الباقين… ', c.timer()),
+      c.h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => { W.editing = true; W.sent = false; render(v, c, v); } }, 'أبي أعدّل ✏️')];
     else if (v.type === 'write') body = [
       c.h('p', { class: 'pt-big', text: 'اكتب جملة غريبة' }),
       c.h('p', { class: 'sl-status' }, 'اللي بعدك بيرسمها. خلها ممتعة: «قطو يسوق دباب في الثمامة» ', c.timer()),
@@ -88,11 +104,13 @@
       view(c, v.prev.ink),
       textForm(c, 'sl-t-' + v.step, 'وش تشوف؟'),
     ];
+    W.get = v.mine && !W.editing ? null : () => (v.type === 'draw' ? (W.drawGet ? W.drawGet() : null) : (W.textGet ? W.textGet() : null));
     c.stage.replaceChildren(c.h('div', { class: 'sl' }, head, ...body, progress(v, c)));
   }
 
   function renderAlbum(v, c, prev) {
     if (!prev || prev.albumStep !== v.albumStep || prev.albumChain !== v.albumChain) c.sfx(v.items.length % 2 ? 'pop' : 'flip');
+    if (prev && prev.phase === 'work') c.intro('خلّصنا! نفتح السلاسل', 'الألبوم 📖');
     const isHost = c.isHost;
     const over = v.phase === 'over';
     const items = v.items.map((it, i) => c.h('div', { class: 'sl-item' + (i === v.items.length - 1 && !over ? ' fresh' : '') },
@@ -121,5 +139,5 @@
     <p>ما فيها نقاط. هي للضحك 😄</p>
     <p class="pt-src">مستوحاة من ألعاب «الرسم والوصف» المعروفة مثل «Telestrations».</p>`;
 
-  window.Party.game({ id: 'silsal', title: 'السلسال', tagline: 'جملة تصير رسمة، والرسمة تصير جملة… وآخر شي تضحكون.', icon: 'silsal', Game: Silsal, settings: SETTINGS, rules: RULES, render, tickSound: false });
+  window.Party.game({ id: 'silsal', goal: 'اكتب جملة غريبة', title: 'السلسال', tagline: 'جملة تصير رسمة، والرسمة تصير جملة… وآخر شي تضحكون.', icon: 'silsal', Game: Silsal, settings: SETTINGS, rules: RULES, render, tickSound: false });
 })();

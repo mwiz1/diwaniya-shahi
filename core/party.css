@@ -339,3 +339,34 @@ button.pc:disabled { cursor: default; }
   .pt-back::before { content: "‹"; font-size: 1.4rem; line-height: 1; }
   .pt-ibtn { width: 36px; height: 36px; }
 }
+
+/* ---------- مقدمة مثل الأفلام ---------- */
+.pt-intro { position: fixed; inset: 0; z-index: 58; pointer-events: none; display: grid; grid-template-rows: 1fr auto 1fr; visibility: hidden; }
+.pt-intro.on { visibility: visible; animation: pt-dim 2.3s ease both; }
+.pt-intro-bar { background: #0d0405; transform: scaleY(0); }
+.pt-intro-bar:first-child { transform-origin: top; }
+.pt-intro-bar:last-child { transform-origin: bottom; }
+.pt-intro.on .pt-intro-bar { animation: pt-bars 2.3s cubic-bezier(.7, 0, .2, 1) both; }
+@keyframes pt-bars { 0% { transform: scaleY(0); } 18%, 78% { transform: scaleY(0.82); } 100% { transform: scaleY(0); } }
+@keyframes pt-dim { 0% { background: rgba(13, 4, 5, 0); } 20%, 75% { background: rgba(13, 4, 5, 0.75); } 100% { background: rgba(13, 4, 5, 0); } }
+.pt-intro-text { display: grid; justify-items: center; padding: 10px 20px; opacity: 0; text-align: center; }
+.pt-intro.on .pt-intro-text { animation: pt-intro-text 2.3s ease both; }
+.pt-intro-k { color: var(--wool-dim); font-size: 1rem; font-weight: 700; max-width: 40ch; }
+.pt-intro-t { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.6rem, 13vw, 5rem); line-height: 1.1; color: var(--wool); text-shadow: 0 4px 0 var(--sadu), 0 8px 0 var(--ink), 0 0 40px rgba(232, 155, 42, 0.5); }
+@keyframes pt-intro-text { 0%, 12% { opacity: 0; transform: scale(1.25); filter: blur(6px); } 26%, 74% { opacity: 1; transform: scale(1); filter: blur(0); } 100% { opacity: 0; transform: scale(0.96); } }
+
+/* ---------- احتفال ---------- */
+.pt-confetti { position: fixed; inset: 0; z-index: 57; pointer-events: none; overflow: hidden; }
+.pt-confetti span { position: absolute; top: -8vh; left: var(--x); font-size: 1.6rem; animation: pt-fall var(--t) cubic-bezier(.3, .1, .6, 1) var(--d) both; }
+@keyframes pt-fall { from { transform: translateY(0) rotate(0); opacity: 1; } 85% { opacity: 1; } to { transform: translateY(112vh) rotate(var(--r)); opacity: 0; } }
+
+/* ---------- التفاعلات ---------- */
+.pt-emote { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); inset-inline-start: 14px; z-index: 50; display: grid; justify-items: start; gap: 8px; }
+.pt-emote-btn { appearance: none; width: 50px; height: 50px; border-radius: 50%; border: 2px solid rgba(232, 176, 74, 0.6); background: rgba(20, 8, 6, 0.85); font-size: 1.5rem; cursor: pointer; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.5); }
+.pt-emotes { display: flex; gap: 4px; padding: 6px; border-radius: 99px; background: rgba(20, 8, 6, 0.92); border: 1.5px solid rgba(232, 176, 74, 0.4); animation: pt-pop 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+.pt-em { appearance: none; border: 0; background: none; font-size: 1.6rem; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; }
+.pt-em:hover { background: rgba(243, 230, 207, 0.12); transform: scale(1.15); }
+.pt-emote-fly { position: fixed; bottom: 70px; left: var(--x); z-index: 56; display: grid; justify-items: center; pointer-events: none; animation: pt-emo 2.6s cubic-bezier(.2, .7, .3, 1) both; }
+.pt-emote-fly .e { font-size: 3rem; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.pt-emote-fly small { background: rgba(20, 8, 6, 0.8); color: var(--wool); font-weight: 700; font-size: 0.75rem; padding: 0 8px; border-radius: 99px; }
+@keyframes pt-emo { 0% { transform: translateY(20px) scale(0.4); opacity: 0; } 15% { transform: translateY(0) scale(1.15); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(-45vh) scale(0.9); opacity: 0; } }

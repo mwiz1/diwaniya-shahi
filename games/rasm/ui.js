@@ -36,6 +36,9 @@
     g.fillStyle = BG;
     g.fillRect(0, 0, 1000, 750);
     for (const ch of list) drawChunk(g, ch);
+    // الخط اللي للحين يرسمه (ما انرسل) لازم يبقى ظاهر
+    const live = B.live && B.live();
+    if (live) drawChunk(g, live);
   }
   function addChunk(ch, draw) {
     if (B.chunks.some((x) => x.q === ch.q)) return;
@@ -63,6 +66,7 @@
       B.ctx = cv.getContext('2d');
       const box = c.h('div', { class: 'rs-board' }, cv);
       let cur = null, buf = [], timer = null;
+      B.live = () => (cur && buf.length >= 4 ? { c: cur.c, w: cur.w, p: buf } : null);
       const pos = (e) => {
         const r = cv.getBoundingClientRect();
         return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)];
@@ -146,7 +150,7 @@
     if (v.phase === 'over') return renderOver(v, c, prev);
     const me = v.me;
     const drawing = v.drawer === me;
-    if (!prev || prev.turnN !== v.turnN) { c.drop('board-'); c.drop('guess-'); }
+    if (!prev || prev.turnN !== v.turnN) { c.drop('board-'); c.drop('guess-'); if (prev && prev.phase !== 'lobby') c.intro('دور الرسم', drawing ? 'أنت ترسم ✏️' : c.name(v.drawer)); }
     if (v.closeHint && v.closeHint !== B.seenClose) { B.seenClose = v.closeHint; c.toast('قريب! 🔥 قربت مرة', 'gold'); }
     if (prev && prev.order && v.order.length > prev.order.length) c.sfx(v.order[v.order.length - 1] === me ? 'right' : 'coin');
     if (v.phase === 'reveal' && (!prev || prev.phase !== 'reveal')) c.sfx('reveal');
@@ -203,7 +207,7 @@
     <p class="pt-src">نفس فكرة ألعاب «ارسم وخمّن» المعروفة مثل «Pictionary».</p>`;
 
   window.Party.game({
-    id: 'rasm',
+    id: 'rasm', goal: 'واحد يرسم والباقين يخمّنون',
     title: 'ارسم وخمّن',
     tagline: 'واحد يرسم والباقين يخمّنون. أسرع واحد ياخذ أكثر.',
     icon: 'rasm',
