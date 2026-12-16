@@ -637,7 +637,8 @@
 
   const P = (v, id) => v.players.find((p) => p.id === id);
   // صور اللاعبين: تنتقل لحالها (مو مع كل حركة) عشان ما نثقّل الاتصال
-  const faceOf = (pid, name, cls) => window.Faces.el((S.faces || {})[pid], name, cls);
+  const botFace = (pid) => { let h = 0; for (const c of pid) h = (h * 31 + c.charCodeAt(0)) >>> 0; const L = window.Faces.PRESETS; return 'p:' + L[h % L.length].id; };
+  const faceOf = (pid, name, cls) => window.Faces.el((S.faces || {})[pid] || (String(pid).startsWith('bot_') ? botFace(pid) : null), name, cls);
   const nm = (v, id) => (P(v, id) ? P(v, id).name : '؟');
 
   /* ---------- غرفة الانتظار ---------- */
@@ -1506,33 +1507,54 @@
   // المجلس في نص الجلسة: زولية سدو، ونار، ودلّة وفناجين، وكومة الكروت
   const MAJLIS = `<svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <radialGradient id="mj-glow"><stop offset="0" stop-color="#FFB04A" stop-opacity=".55"/><stop offset="1" stop-color="#FFB04A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="mj-glow"><stop offset="0" stop-color="#FFB04A" stop-opacity=".6"/><stop offset="1" stop-color="#FFB04A" stop-opacity="0"/></radialGradient>
+      <radialGradient id="mj-coal"><stop offset="0" stop-color="#FFD27A"/><stop offset=".5" stop-color="#E2552B"/><stop offset="1" stop-color="#5a1a10"/></radialGradient>
       <pattern id="mj-sadu" width="24" height="14" patternUnits="userSpaceOnUse">
         <rect width="24" height="14" fill="#9E2A2B"/><path d="M0 14 L6 7 L12 14 L18 7 L24 14" fill="none" stroke="#F3E6CF" stroke-width="2"/><path d="M12 1 L15 4 L12 7 L9 4 Z" fill="#1E0A0B"/>
       </pattern>
+      <pattern id="mj-in" width="18" height="18" patternUnits="userSpaceOnUse">
+        <rect width="18" height="18" fill="#5A1E22"/><path d="M9 2 L16 9 L9 16 L2 9 Z" fill="none" stroke="#7a2a2e" stroke-width="1.4"/><circle cx="9" cy="9" r="1.5" fill="#C9962B" opacity=".55"/>
+      </pattern>
     </defs>
-    <ellipse cx="150" cy="98" rx="150" ry="70" fill="url(#mj-glow)"/>
-    <ellipse cx="150" cy="104" rx="132" ry="54" fill="#1E0A0B" opacity=".45"/>
-    <ellipse cx="150" cy="98" rx="132" ry="54" fill="url(#mj-sadu)"/>
-    <ellipse cx="150" cy="98" rx="112" ry="42" fill="#5A1E22"/>
-    <ellipse cx="150" cy="98" rx="104" ry="37" fill="none" stroke="#E8B04A" stroke-width="1.5" stroke-dasharray="2 5" opacity=".7"/>
-    <ellipse cx="150" cy="108" rx="22" ry="7" fill="#1E0A0B" opacity=".5"/>
-    <path d="M134 106 Q132 88 142 80 Q142 90 148 86 Q146 72 156 62 Q158 80 164 82 Q170 90 166 106 Z" fill="#F59A4B"/>
-    <path d="M142 106 Q142 94 150 88 Q154 96 158 94 Q160 100 158 106 Z" fill="#FFE08A"/>
-    <path d="M130 108 L170 104 M132 104 L168 109" stroke="#3a2418" stroke-width="4" stroke-linecap="round"/>
-    <g transform="translate(206 70)">
-      <path d="M0 34 Q-2 20 4 14 Q0 8 6 4 L14 4 Q20 8 16 14 Q22 20 20 34 Z" fill="#E8B04A"/>
-      <path d="M6 4 Q10 -6 14 4" fill="#C9962B"/><path d="M3 18 Q-8 14 -12 4 Q-6 10 2 12" fill="#E8B04A"/>
-      <path d="M18 10 Q26 10 26 18 Q26 26 20 28" stroke="#C9962B" stroke-width="2.5" fill="none"/>
-      <ellipse cx="10" cy="35" rx="11" ry="2.4" fill="#9c6a16"/>
+    <ellipse class="mj-halo" cx="150" cy="96" rx="150" ry="74" fill="url(#mj-glow)"/>
+    <ellipse cx="150" cy="106" rx="134" ry="55" fill="#120507" opacity=".55"/>
+    <ellipse cx="150" cy="98" rx="134" ry="55" fill="url(#mj-sadu)"/>
+    <ellipse cx="150" cy="98" rx="114" ry="43" fill="url(#mj-in)"/>
+    <ellipse cx="150" cy="98" rx="106" ry="38" fill="none" stroke="#E8B04A" stroke-width="1.4" stroke-dasharray="2 5" opacity=".75"/>
+    <g fill="#F3E6CF" opacity=".9">${Array.from({ length: 22 }, (_, k) => { const a = (k / 22) * Math.PI * 2; return `<rect x="${(150 + Math.cos(a) * 136 - 1).toFixed(1)}" y="${(98 + Math.sin(a) * 57 - 3).toFixed(1)}" width="2" height="6" transform="rotate(${(a * 180 / Math.PI + 90).toFixed(0)} ${(150 + Math.cos(a) * 136).toFixed(1)} ${(98 + Math.sin(a) * 57).toFixed(1)})"/>`; }).join('')}</g>
+    <ellipse cx="150" cy="110" rx="26" ry="8" fill="#1E0A0B" opacity=".6"/>
+    <ellipse cx="150" cy="107" rx="20" ry="5.5" fill="url(#mj-coal)" class="mj-coal"/>
+    <path d="M130 110 L170 104 M132 104 L168 111" stroke="#3a2418" stroke-width="4.5" stroke-linecap="round"/>
+    <g class="mj-flame">
+      <path d="M134 106 Q131 88 141 79 Q141 89 147 85 Q145 70 156 60 Q158 79 164 81 Q171 90 166 106 Z" fill="#F07A35"/>
+      <path class="mj-flame2" d="M139 106 Q138 92 146 86 Q149 94 153 90 Q153 80 159 74 Q161 88 163 92 Q165 100 161 106 Z" fill="#F9A94B"/>
+      <path class="mj-flame3" d="M144 106 Q144 96 150 90 Q154 98 157 96 Q159 101 157 106 Z" fill="#FFE59A"/>
     </g>
-    <g fill="#F3E6CF"><path d="M236 98 L248 98 L246 106 L238 106 Z"/><path d="M228 108 L240 108 L238 116 L230 116 Z"/></g>
-    <g transform="translate(76 78) rotate(-12)">
+    <g transform="translate(204 66)">
+      <path class="mj-steam" d="M8 -4 Q2 -14 9 -22 Q15 -30 8 -40" stroke="#F3E6CF" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M0 38 Q-2 22 5 15 Q0 8 7 4 L15 4 Q22 8 17 15 Q24 22 22 38 Z" fill="#E8B04A"/>
+      <path d="M7 4 Q11 -6 15 4" fill="#C9962B"/><circle cx="11" cy="-2" r="2.2" fill="#E8B04A"/>
+      <path d="M4 20 Q-8 16 -13 4 Q-6 11 3 14" fill="#E8B04A"/>
+      <path d="M20 12 Q29 12 29 21 Q29 30 22 32" stroke="#C9962B" stroke-width="2.6" fill="none"/>
+      <path d="M2 26 H20" stroke="#9c6a16" stroke-width="1.6"/>
+      <ellipse cx="11" cy="39" rx="12" ry="2.6" fill="#9c6a16"/>
+    </g>
+    <g transform="translate(238 98)">
+      <path class="mj-steam s2" d="M5 -2 Q1 -9 6 -15 Q10 -21 5 -28" stroke="#F3E6CF" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path d="M0 0 L11 0 L9 8 L2 8 Z" fill="#F3E6CF"/><path d="M1 2 H10" stroke="#C9962B" stroke-width="1.2"/>
+      <path d="M-10 10 L1 10 L-1 18 L-8 18 Z" fill="#F3E6CF"/><path d="M-9 12 H0" stroke="#C9962B" stroke-width="1.2"/>
+    </g>
+    <g transform="translate(70 92)">
+      <ellipse cx="18" cy="16" rx="18" ry="5" fill="#C9962B"/>
+      <path d="M4 15 Q8 6 18 6 Q28 6 32 15" fill="#E8B04A"/>
+      <g fill="#7a3a1e"><ellipse cx="12" cy="11" rx="3" ry="2"/><ellipse cx="19" cy="9" rx="3" ry="2"/><ellipse cx="25" cy="12" rx="3" ry="2"/><ellipse cx="17" cy="13" rx="3" ry="2"/></g>
+    </g>
+    <g transform="translate(96 60) rotate(-10)">
       <rect x="0" y="0" width="26" height="36" rx="3" fill="#9E2A2B" stroke="#E8B04A" stroke-width="1.2"/>
       <rect x="4" y="-3" width="26" height="36" rx="3" fill="#211A3A" stroke="#E8B04A" stroke-width="1.2"/>
       <circle cx="17" cy="15" r="6" fill="#9E2A2B" stroke="#E8B04A" stroke-width="1"/>
     </g>
-  </svg>`;
+  </svg><div class="embers">${'<i></i>'.repeat(10)}</div>`;
 
   function bindFace() {
     const btn = $('#home-face');
