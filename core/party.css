@@ -14,6 +14,9 @@ body.pt {
     url("../assets/art/inside.webp") center / cover no-repeat;
   filter: blur(3px) saturate(1.05);
 }
+@media (max-aspect-ratio: 4/5) {
+  .pt-bg { background-image: radial-gradient(80% 60% at 50% 40%, rgba(20, 8, 5, 0.55), rgba(12, 5, 3, 0.86) 75%), url("../assets/art/inside-tall.webp"); }
+}
 .pt-bg::after {
   content: "";
   position: absolute;

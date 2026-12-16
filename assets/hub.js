@@ -111,7 +111,7 @@
     const g = c.getContext('2d');
     g.scale(dpr, dpr);
     const stars = [];
-    const n = Math.round((W * H) / 2600);
+    const n = Math.round((W * H) / 9000);
     for (let i = 0; i < n; i++) {
       stars.push({ x: Math.random() * W, y: Math.random() * H * 0.75, r: Math.random() * 1.3 + 0.2, p: Math.random() * 6.3, s: 0.4 + Math.random() * 1.4 });
     }
@@ -131,6 +131,16 @@
     raf = requestAnimationFrame(frame);
   }
 
+  /* ---------- صورة الديوانية: عريضة للكمبيوتر، وطويلة للجوال ---------- */
+  const tall = () => innerWidth / innerHeight < 0.8;
+  function fitRoom() {
+    const room = $('#room'), img = room.querySelector('.room-img');
+    const t = tall();
+    room.classList.toggle('tall', t);
+    const src = t ? 'assets/art/inside-tall.webp' : 'assets/art/inside.webp';
+    if (!img.src.endsWith(src)) img.src = src;
+  }
+
   /* ---------- الجمر يطير من النار ---------- */
   function embers() {
     const c = $('#embers');
@@ -138,7 +148,7 @@
     let W, H, parts = [], raf = null;
     const size = () => { const r = c.getBoundingClientRect(); W = c.width = r.width; H = c.height = r.height; };
     size(); addEventListener('resize', size);
-    const spawn = () => ({ x: W * (0.64 + (Math.random() - 0.5) * 0.06), y: H * 0.82, vx: (Math.random() - 0.5) * 0.4, vy: -(0.6 + Math.random() * 1.2), life: 0, max: 90 + Math.random() * 120, r: 0.8 + Math.random() * 1.8 });
+    const spawn = () => ({ x: W * ((tall() ? 0.5 : 0.64) + (Math.random() - 0.5) * 0.06), y: H * (tall() ? 0.85 : 0.82), vx: (Math.random() - 0.5) * 0.4, vy: -(0.6 + Math.random() * 1.2), life: 0, max: 90 + Math.random() * 120, r: 0.8 + Math.random() * 1.8 });
     const frame = () => {
       g.clearRect(0, 0, W, H);
       if (parts.length < 46 && Math.random() < 0.5) parts.push(spawn());
@@ -340,6 +350,8 @@
   function syncSound() { $('#btn-sound').textContent = muted() ? '🔇' : '🔊'; }
 
   function boot() {
+    fitRoom();
+    addEventListener('resize', fitRoom);
     drawSky();
     embers();
     bindYou();
